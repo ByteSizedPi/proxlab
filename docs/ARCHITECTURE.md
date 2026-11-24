@@ -353,6 +353,10 @@ The rule survives it, for the simpler reason stated above.
 > log in remotely, a country rule and a login rate limit at Cloudflare.
 > Fallback if Cloudflare objects: Tailscale node sharing. A permanent public
 > ingress is still undecided.
+>
+> **2026-11-24:** the tunnel now ends at Traefik's `tunnel` entrypoint
+> (`http://traefik:8880`), not at Jellyfin. See
+> [ADR 0001](adr/0001-public-ingress-through-traefik.md).
 
 ```
         Internet

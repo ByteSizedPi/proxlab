@@ -122,6 +122,12 @@ services:
     # Same day: "Group movies/shows into collections" OFF (it hid the shows of
     # "Leaving soon - Shows" from the Series list) and HDR tone mapping ON.
     #
+    # 2026-11-20: Media Bar REMOVED. The header slideshow broke the home page
+    # layout and never rendered correctly on 12.x. The plugin folder and
+    # Jellyfin.Plugin.MediaBar.xml were moved (not deleted) to
+    # /config/plugins-removed-2026-11-20/ while Jellyfin was stopped. To
+    # restore, move both back and restart.
+    #
     # 2026-10-11: Jellyfin Enhanced "Elsewhere" (the streaming-services panel
     # on an item page) set off: ElsewhereEnabled=false in
     # /config/data/plugins/configurations/Jellyfin.Plugin.JellyfinEnhanced.xml.
@@ -146,9 +152,10 @@ services:
       #            high-bitrate remux should not pay WireGuard's encryption
       #            cost and 1280-byte MTU to cross a single LAN hop.
       #
-      # The public zone, jellyfin.jjventer.co.za, does NOT go through Traefik.
-      # It is a Cloudflare tunnel route straight to http://jellyfin:8096 over
-      # the `tunnel` network (2026-11-03). See docs/ARCHITECTURE.md.
+      # The public zone, jellyfin.jjventer.co.za: Cloudflare tunnel ->
+      # Traefik's `tunnel` entrypoint -> Jellyfin (since 2026-11-24; from
+      # 2026-11-03 cloudflared went straight to http://jellyfin:8096). See
+      # docs/adr/0001-public-ingress-through-traefik.md.
       - "traefik.http.routers.jellyfin.rule=Host(`jellyfin.${ADMIN_DOMAIN}`)"
       # A second router on the same container needs an explicit `.service`,
       # because naming a service below stops Traefik inferring one per router.
@@ -158,6 +165,9 @@ services:
       # entrypoint, so the home router must name it. Without this label the
       # router lands on websecure (the default) and the TV gets a 404.
       - "traefik.http.routers.jellyfin-home.entrypoints=homesecure"
+      - "traefik.http.routers.jellyfin-public.rule=Host(`jellyfin.jjventer.co.za`)"
+      - "traefik.http.routers.jellyfin-public.service=jellyfin"
+      - "traefik.http.routers.jellyfin-public.entrypoints=tunnel"
       - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
       # On the admin router, entrypoints/tls/middlewares are deliberately
       # omitted — see the comment in prowlarr/compose.yaml.

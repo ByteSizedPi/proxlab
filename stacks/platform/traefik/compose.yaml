@@ -10,8 +10,14 @@ services:
     container_name: traefik
 
     networks:
-      - ingress
-      - docker-api
+      ingress: {}
+      docker-api: {}
+      # Public ingress (2026-11-24). cloudflared sends jellyfin.jjventer.co.za
+      # here instead of straight to Jellyfin, so all public traffic passes one
+      # point with access logs (the input for CrowdSec). Fixed address for
+      # the same reason as Jellyfin's 172.31.0.3: cloudflared must keep .2.
+      tunnel:
+        ipv4_address: 172.31.0.4
 
     # Now possible because socket-proxy is a service in THIS stack rather than
     # a separate one: depends_on does not work across compose projects, and
@@ -124,6 +130,15 @@ services:
       - "--entrypoints.homesecure.http.tls.domains[0].main=${HOME_DOMAIN}"
       - "--entrypoints.homesecure.http.tls.domains[0].sans=*.${HOME_DOMAIN}"
       - "--entrypoints.homesecure.http.middlewares=secure-headers@file"
+      # Public entrypoint, reachable only on the `tunnel` network (no host
+      # port). Plain HTTP: Cloudflare's edge ends TLS, and cloudflared to
+      # Traefik is one hop inside a Docker network. Not asDefault, so only a
+      # router that names `tunnel` attaches here, never an admin router.
+      # X-Forwarded-For is trusted only from cloudflared, so the client IP in
+      # the access log is the real visitor, not 172.31.0.2.
+      - "--entrypoints.tunnel.address=:8880"
+      - "--entrypoints.tunnel.forwardedHeaders.trustedIPs=172.31.0.2/32"
+      - "--entrypoints.tunnel.http.middlewares=secure-headers@file"
 
       # HTTP/3 is available and would go here:
       #   - "--entrypoints.websecure.http3=true"
@@ -470,6 +485,12 @@ networks:
   # Traefik is unaffected: it still has connectivity via `ingress`.
   docker-api:
     internal: true
+
+  # ── tunnel ─────────────────────────────────────────────────────────────
+  # cloudflared <-> Traefik's `tunnel` entrypoint (and, until the cut-over is
+  # verified, Jellyfin). 172.31.0.0/24, created by a pre_deploy hook.
+  tunnel:
+    external: true
 
 # Deploy trigger: dynamic/middlewares.yml gained the `admin-only` ipAllowList
 # middleware (2026-11-03), and before that the `authentik` forwardAuth

@@ -751,7 +751,7 @@ poll_for_updates = true
 # literal arguments to docker rather than interpreted.
 [stack.config.pre_deploy]
 path = ""
-command = "docker network inspect ingress >/dev/null 2>&1 || docker network create ingress"
+command = "(docker network inspect ingress >/dev/null 2>&1 || docker network create ingress) && (docker network inspect tunnel >/dev/null 2>&1 || docker network create --subnet 172.31.0.0/24 tunnel)"
 shell_mode = true
 
 

@@ -30,11 +30,10 @@ services:
       - "host.docker.internal:host-gateway"
     security_opt:
       - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+    # No healthcheck: the image has no shell, wget or curl. A healthcheck
+    # that cannot run keeps the container "starting", and Traefik does not
+    # route to it (status.admin answered 404 on 2026-11-24). Komodo alerts
+    # if the container stops.
     restart: unless-stopped
     logging:
       driver: json-file

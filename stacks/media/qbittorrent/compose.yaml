@@ -20,6 +20,9 @@
 # qBittorrent listens on 64023 (Settings > Connection > Port, set over the API
 # on 2026-11-23). This is what makes the client "connectable" and gets more
 # peers, despite the ISP blocking all inbound traffic at home.
+#
+# Config pass 2026-11-28: qbittorrent-watch added (edit this line when only
+# watch/ changes, or Komodo does not redeploy).
 
 services:
   gluetun:
@@ -106,6 +109,34 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  # Restarts qBittorrent when it loses its peer connections. On 2026-11-27
+  # gluetun restarted the tunnel and qBittorrent stayed "firewalled" with 0
+  # DHT nodes until a manual restart. Binding to tun0 (Settings > Advanced >
+  # Network interface, set 2026-11-28) may stop that, this side-car is the
+  # second line. It shares gluetun's network, so it reaches the WebUI on
+  # localhost (no password) and restarts qBittorrent with /api/v2/app/shutdown
+  # (s6 starts it again). No Docker socket. Code: watch/watch.py.
+  qbittorrent-watch:
+    image: python:3.13-alpine
+    container_name: qbittorrent-watch
+    network_mode: service:gluetun
+    command: ["python", "-u", "/app/watch.py"]
+    volumes:
+      - ./watch:/app:ro
+      # ntfy user "alerts", token label "qbittorrent", copy in
+      # ~/arrtest/ntfy/qbittorrent on pve-prod.
+      - ${CONFIG_ROOT}/qbittorrent-watch/ntfy-token:/run/ntfy-token:ro
+    depends_on:
+      - qbittorrent
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
 
 networks:
   ingress:

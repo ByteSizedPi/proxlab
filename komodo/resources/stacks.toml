@@ -169,7 +169,8 @@ poll_for_updates = true
 # the handshake and qBittorrent would sit offline with no clear error.
 [stack.config.pre_deploy]
 path = ""
-command = "sh check-secrets.sh komodo.env"
+# The test -s line: qbittorrent-watch needs its ntfy token (not in git).
+command = "sh check-secrets.sh komodo.env && test -s /mnt/docker-data/appdata/qbittorrent-watch/ntfy-token"
 shell_mode = true
 
 

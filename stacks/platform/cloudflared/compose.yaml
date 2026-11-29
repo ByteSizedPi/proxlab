@@ -8,15 +8,18 @@ services:
       # Variable. Never appears in this repo. See ../../../komodo/resources/stacks.toml.
       - TUNNEL_TOKEN=${TUNNEL_TOKEN}
     # `default` keeps the old path to Komodo via host.docker.internal.
-    # `tunnel` is the public Jellyfin route (jellyfin.jjventer.co.za, added
-    # 2026-11-03). Only this container and Jellyfin join it, so the tunnel can
-    # reach Jellyfin and nothing else in the media stack.
+    # `tunnel` is the public route (jellyfin.jjventer.co.za). Only this
+    # container and Traefik (172.31.0.4) join it. The Cloudflare dashboard
+    # sends jellyfin.jjventer.co.za to http://traefik:8880, Traefik's `tunnel`
+    # entrypoint (since 2026-11-29, ADR 0001). Before that it went straight
+    # to http://jellyfin:8096.
     #
-    # ⚠️ The fixed address is load-bearing. Jellyfin's network config lists
-    # 172.31.0.2 in KnownProxies so it reads the real client address from
-    # X-Forwarded-For. Without that, every internet viewer would appear as a
-    # 172.31.x address, and Jellyfin's per-user "allow remote connections"
-    # switch would stop working. Never put this container on `ingress`:
+    # ⚠️ The fixed address is load-bearing. Traefik's `tunnel` entrypoint
+    # trusts X-Forwarded-For only from 172.31.0.2
+    # (forwardedHeaders.trustedIPs in traefik/compose.yaml). Without that,
+    # every internet viewer would appear as a 172.31.x address, and
+    # Jellyfin's per-user "allow remote connections" switch would stop
+    # working. Never put this container on `ingress`:
     # 172.22.0.0/16 is in Jellyfin's LocalNetworkSubnets, so every internet
     # viewer would count as LOCAL.
     networks:

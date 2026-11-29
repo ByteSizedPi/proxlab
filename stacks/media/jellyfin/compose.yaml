@@ -52,15 +52,10 @@ services:
     networks:
       ingress: {}
       media: {}
-      # The Cloudflare tunnel (public jellyfin.jjventer.co.za) reaches
-      # Jellyfin here. See ../../platform/cloudflared/compose.yaml.
-      #
-      # Fixed address, because cloudflared holds 172.31.0.2. Without a fixed
-      # address, Docker gives Jellyfin the first free one. On the 2026-11-07
-      # boot Jellyfin started first and got 172.31.0.2. Then cloudflared failed
-      # with "Address already in use", and the public route was down for 2 days.
-      tunnel:
-        ipv4_address: 172.31.0.3
+      # Not on `tunnel` since 2026-11-29 (phase 1b of ADR 0001). cloudflared
+      # reaches only Traefik's `tunnel` entrypoint, and Traefik reaches
+      # Jellyfin over `ingress`. From 2026-11-03 to 2026-11-29 Jellyfin sat on
+      # `tunnel` at 172.31.0.3 and cloudflared called it directly.
 
     # ── Real client addresses, configured in Jellyfin, not here ──────────
     #
@@ -76,9 +71,12 @@ services:
     #   LocalNetworkSubnets = ["10.0.0.0/24", "10.42.0.0/24",
     #                          "100.64.0.0/10", "172.22.0.0/16"]
     #
-    # 172.31.0.2 is cloudflared on the `tunnel` network (2026-11-03). It is
-    # trusted as a proxy but its subnet is NOT local, so internet viewers are
-    # REMOTE. `admin` and `jj` have "allow remote connections" off, so they
+    # 172.31.0.2 is cloudflared on the `tunnel` network (2026-11-03). Since
+    # 2026-11-29 cloudflared no longer reaches Jellyfin, so only `traefik`
+    # matters, and 172.31.0.2 is a harmless leftover. Traefik's `tunnel`
+    # entrypoint trusts X-Forwarded-For from cloudflared only, so internet
+    # viewers arrive with their public address and are REMOTE (verified
+    # 2026-11-29: a failed login through Cloudflare logged 105.244.x). `admin` and `jj` have "allow remote connections" off, so they
     # cannot log in through the tunnel at all, only over the LAN or tailnet.
     #
     # Set via POST /System/Configuration/network, then a container restart.
@@ -178,8 +176,4 @@ networks:
   # Created by prowlarr's pre_deploy hook — see prowlarr/compose.yaml and
   # komodo/resources/stacks.toml. Seerr reaches Jellyfin's API over this.
   media:
-    external: true
-  # Created by the jellyfin or cloudflared pre_deploy hook, see
-  # komodo/resources/stacks.toml.
-  tunnel:
     external: true

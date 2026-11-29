@@ -291,18 +291,6 @@ webhook_enabled = false
 auto_update = true
 poll_for_updates = true
 
-# --- Pre-deploy: create the shared `tunnel` network ---
-#
-# cloudflared <-> Jellyfin only, for the public jellyfin.jjventer.co.za route.
-# Both stacks carry this hook because either can deploy first. A fixed subnet
-# because cloudflared holds 172.31.0.2, which Jellyfin trusts as a proxy (see
-# stacks/platform/cloudflared/compose.yaml). Same inspect-or-create pattern as
-# `ingress` below.
-[stack.config.pre_deploy]
-path = ""
-command = "docker network inspect tunnel >/dev/null 2>&1 || docker network create --subnet 172.31.0.0/24 tunnel"
-shell_mode = true
-
 
 [[stack]]
 name = "tdarr"
@@ -667,9 +655,11 @@ poll_for_updates = true
 
 # --- Pre-deploy: create the shared `tunnel` network ---
 #
-# cloudflared <-> Jellyfin only, for the public jellyfin.jjventer.co.za route.
-# Both stacks carry this hook because either can deploy first. A fixed subnet
-# because cloudflared holds 172.31.0.2, which Jellyfin trusts as a proxy (see
+# cloudflared <-> Traefik only, for the public jellyfin.jjventer.co.za route.
+# This stack and traefik carry this hook because either can deploy first
+# (Jellyfin left the network on 2026-11-29, ADR 0001). A fixed subnet
+# because cloudflared holds 172.31.0.2, the only address Traefik's `tunnel`
+# entrypoint trusts for X-Forwarded-For (see
 # stacks/platform/cloudflared/compose.yaml). Same inspect-or-create pattern as
 # `ingress` below.
 [stack.config.pre_deploy]

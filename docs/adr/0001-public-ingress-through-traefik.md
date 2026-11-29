@@ -1,6 +1,6 @@
 # ADR 0001: Public ingress goes through Traefik
 
-- **Status:** Accepted, 2026-11-24
+- **Status:** Accepted, 2026-11-24. Implemented 2026-11-29.
 - **Deciders:** JJ
 
 ## Context
@@ -51,6 +51,19 @@ visitor -> Cloudflare edge (TLS) -> cloudflared -> traefik:8880 (entrypoint "tun
   tunnel config.
 - One extra hop inside Docker. The latency cost is too small to measure
   against the internet path.
+
+## Implementation record
+
+- 2026-11-28: Traefik `tunnel` entrypoint (:8880) deployed.
+- 2026-11-29 09:48: the Cloudflare dashboard route for
+  `jellyfin.jjventer.co.za` changed from `http://jellyfin:8096` to
+  `http://traefik:8880`.
+- 2026-11-29, verified: a request through Cloudflare got HTTP 200. The
+  Traefik access log showed `ClientAddr` 172.31.0.2 (cloudflared) and
+  `ClientHost` the real public address. A failed login through Cloudflare
+  made Jellyfin log the same public address.
+- 2026-11-29: Jellyfin removed from the `tunnel` network (phase 1b). Only
+  cloudflared and Traefik remain on it.
 
 ## Alternatives rejected
 

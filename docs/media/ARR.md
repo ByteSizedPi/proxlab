@@ -41,45 +41,31 @@ back to 1080p, upgrades to 4K), and Tdarr writes a 720p H.264 companion that
 any device plays (see `TRANSCODING.md`). Series default to 1080p with 4K
 chosen per show. Seerr and Silo both send movie requests to the 4K profile.
 
-### 4. Replace the Italian release profile with a player setting
+### 4. Italian release profile — KEEP
 
-Sonarr release profile 1 ("Block Italian dual-audio releases") lives only in
-Sonarr's database. Its reason is that clients played the Italian track when
-it came first. The intended fix is the per-user preferred audio language:
+Checked 2026-11-30: every Jellyfin user (admin, family-test, jj) already had
+`AudioLanguagePreference = eng` and `PlayDefaultAudioTrack = false` before
+the Italian dual-audio problem. A player preference cannot help a client
+that ignores it and plays the first track, so Sonarr release profile 1
+("Block Italian dual-audio releases") stays.
 
-- Jellyfin: every user `AudioLanguagePreference = eng`,
-  `PlayDefaultAudioTrack = false`. **Not done yet**: needs a valid Jellyfin
-  API key (the one in `scripts/jellyfin-bench.local.env` answers 401).
-- Silo: per profile and library, `PATCH /api/v2/library-playback-prefs/{id}`
-  with `audio_language` (`en`, or `x-silo-original`). Do this when the
-  household moves to Silo.
-
-Then delete the release profile.
+Jellyfin 12 API note: it answers 401 to the old `X-Emby-Token` header. Send
+`Authorization: MediaBrowser Token="<key>"` instead.
 
 ### 5. Delete the unused Sonarr profile — DONE 2026-11-30
 
 "Series - 1080p, any language" (id 8) deleted.
 
-### 6. Decide Jellyfin or Silo, then remove what the loser needs
+### 6. Jellyfin and Silo both stay — DECIDED 2026-11-30
 
-Much of the custom code exists only for Jellyfin:
+The Samsung TV (Tizen) only has a Jellyfin app, so Jellyfin stays for the
+household. Silo stays on trial and is retired if it does not win JJ over.
+Jellyfin-specific custom pieces (companion scripts, Tdarr flow, UI
+injection) therefore stay too. Maintainerr keeps reading Jellyfin watch
+data, so deleting still works.
 
-| Custom piece | Exists for | Goes when |
-|---|---|---|
-| Tdarr flow + `build_flow.py` + `make-720p-companions.py` | Browsers cannot play HEVC/HDR in Jellyfin web | A GPU is fitted (live transcode becomes cheap), or 4K stops being the default (item 3) |
-| `companion-cleanup.sh` (Sonarr/Radarr Custom Script) | Deleting companions the arr apps do not track | Companions go |
-| `companion-subs.py` (Bazarr post-processing) | Subtitles on the companion version | Companions go |
-| `tdarr-error-watch` sidecar | Tdarr has no error hook | Companions go |
-| Jellyfin UI revamp (JavaScript Injector + `ui/`) and `plugins/jellyfin-rating-distribution` | Cosmetics | Jellyfin goes, or accept that each Jellyfin upgrade may break them |
-| `artwork/leaving-soon.py` | Maintainerr collection poster | Maintainerr goes |
-
-Blockers before Silo can replace Jellyfin:
-
-- **Deleting.** Silo cannot delete media (read-only library mount, no
-  delete-title API). Maintainerr's two "Leaving soon" rules read Jellyfin
-  watch data only. Without Jellyfin, nothing deletes watched media.
-- **Requests.** Silo covers Seerr's features (per-season requests, 4K tier,
-  approvals, limits, issues). Seerr can go once the household uses Silo.
+If Silo stays for good: add a `pg_dump` of its bundled PostgreSQL to
+`backup/restic-backup.sh` (see the note in its compose file).
 
 ### 7. qBittorrent restart sidecar — KEEP
 
@@ -113,11 +99,11 @@ Silo supports scoped keys (`GET /api/v2/api-keys/scopes`). Replace it with
 one limited to the admin request and autoscan scopes, or delete it until
 it is needed.
 
-### 12. Give the Silo trial an end date
+### 12. Silo trial
 
-Running two media servers doubles library scans, metadata and requests.
-Pick a date, decide (see item 6), and remove the loser's stack and custom
-pieces in one go.
+No end date (decided 2026-11-30). Retire it by removing the stack, its
+Radarr/Sonarr "Silo" webhooks, and `${CONFIG_ROOT}/silo` plus
+`${DATA_ROOT}/silo`.
 
 ## Standard and fine as is
 

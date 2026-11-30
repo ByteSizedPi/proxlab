@@ -93,13 +93,11 @@ standard library only.
 
 Decided 2026-11-30: Komodo auto-update stays the update mechanism (item 2).
 
-### 9. Grow the VM root disk
+### 9. Grow the VM root disk — DONE 2026-11-30
 
-`/` (CONFIG_ROOT, the 64 GB VM disk) is 78% full with 14 GB free on
-2026-11-30. Jellyfin metadata and trickplay (made for the companions too),
-Silo's bundled PostgreSQL, and container images all grow there. Growing the
-disk in Proxmox and then the filesystem costs nothing and avoids the
-2026-08-31 near miss (see tdarr/compose.yaml).
+`scsi0` resized 64 -> 128 GiB in Proxmox, then `growpart /dev/sdc 1` and
+`resize2fs /dev/sdc1` online, no reboot. `/` went from 83% used (11 GB free)
+to 42% (71 GB free).
 
 ### 10. One dashboard, one metrics tool
 

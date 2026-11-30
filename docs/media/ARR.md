@@ -26,36 +26,20 @@ Most custom Recyclarr rules exist because every source is public. See
 plain TRaSH templates: drop the lowered Bluray minimums, the x265 -2000 /
 `min_format_score -2000` pair, and the custom quality lists.
 
-### 2. Pin versions of the stateful apps — DONE 2026-11-30
+### 2. Versions: stay on `:latest` with Komodo auto-update — DECIDED 2026-11-30
 
-None of the three publishes major or minor tags, so each is pinned to the
-exact build `:latest` resolved to (same digest, no image change): Silo
-`build-3163`, Tdarr `3.10.00`, Jellyfin `12.4ubu2604-ls61` (pushed once
-playback was idle). Komodo still flags newer images; upgrade by commit.
+Pinning was tried and reverted the same day (a2f14ef). These apps ship
+important fixes often, and Komodo `auto_update` keeps them current without
+a commit per release. Accepted cost: a major version can still arrive
+unattended, as Jellyfin 12.0 did on 2026-09-08. Read the release notes when
+Komodo reports a big jump.
 
+### 3. Movies: 4K with a 720p companion — DECIDED 2026-11-30
 
-Every arr app, Jellyfin, Silo and Tdarr run `:latest`, and Komodo
-`auto_update` deploys new digests unattended. That is how Jellyfin jumped
-from 10.11 to 12.0 on 2026-09-08 (see `TRANSCODING.md`). Patch updates are
-fine to automate; major versions are not. Pin a major or minor tag for
-Jellyfin, Silo (pre-1.0, breaking changes expected) and Tdarr, and upgrade
-those by a commit.
-
-### 3. Make 1080p the default for movies — Silo done, Seerr open
-
-Seerr's Radarr server uses "Movies - 4K when available" (profile 7) as its
-default, which is why every movie is on 4K. Change it in Seerr > Settings >
-Services > Radarr to "Movies - 1080p", and add the same Radarr again as a
-4K server with profile 7 so "Request in 4K" exists. Existing movies keep
-their profile; changing them would not delete any 4K file.
-
-
-All 14 movies in Radarr sit on "Movies - 4K when available", and
-"Movies - 1080p" holds none. Series already default to 1080p with 4K opt-in.
-Every 4K or HEVC file needs a Tdarr companion for browsers, so the 4K
-default is what feeds the custom transcoding chain. Silo's request routing
-already sends the HD tier to "Movies - 1080p". Check Seerr's default Radarr
-server profile matches, and choose 4K per title.
+The design stays: movies download as "Movies - 4K when available" (falls
+back to 1080p, upgrades to 4K), and Tdarr writes a 720p H.264 companion that
+any device plays (see `TRANSCODING.md`). Series default to 1080p with 4K
+chosen per show. Seerr and Silo both send movie requests to the 4K profile.
 
 ### 4. Replace the Italian release profile with a player setting
 
@@ -105,13 +89,9 @@ fix, but it was already set (checked 2026-11-30) when the 2026-11-27
 failure happened. The sidecar covers a real gap; it is small and uses the
 standard library only.
 
-### 8. Renovate for pinned tags
+### 8. Renovate — NOT DOING
 
-Pins only stay safe if someone bumps them. Renovate (a free GitHub app,
-configured by one `renovate.json` in the repo) opens a pull request for
-each new image tag in the compose files. Merging it deploys through the
-gitops procedure. This replaces Komodo auto-update for the pinned stacks
-and keeps every version in git.
+Decided 2026-11-30: Komodo auto-update stays the update mechanism (item 2).
 
 ### 9. Grow the VM root disk
 

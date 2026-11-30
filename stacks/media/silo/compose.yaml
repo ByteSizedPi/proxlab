@@ -39,12 +39,12 @@
 #   Plugin catalog: "Approved community" repository enabled. It carries
 #     silo.requests.arr (installation 5). The official repository has only
 #     the autoscan plugin, no request router.
-#   Request integrations (plugin silo.requests.arr), one Radarr and one
-#   Sonarr, each listed twice so Standard routing has an HD and a 4K tier:
-#     Radarr     http://radarr:7878  "Movies - 1080p" (8)       default
-#     Radarr 4K  http://radarr:7878  "Movies - 4K when available" (7)  4K
+#   Request integrations (plugin silo.requests.arr):
+#     Radarr     http://radarr:7878  "Movies - 4K when available" (7)  default
 #     Sonarr     http://sonarr:8989  "Series - 1080p" (9)       default
 #     Sonarr 4K  http://sonarr:8989  "Series - 4K" (7)          4K
+#   Movies have no separate 4K tier: the one profile falls back to 1080p and
+#   upgrades to 4K, the same as Seerr (changed 2026-11-30).
 #   API keys: the RADARR_API_KEY / SONARR_API_KEY Komodo Variables (the same
 #     ones the recyclarr stack uses). Silo stores them encrypted with
 #     SECRET_KEY, so rotating an *arr key means updating the integration too.

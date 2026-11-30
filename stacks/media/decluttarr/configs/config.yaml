@@ -100,6 +100,13 @@ jobs:
       - "No files found are eligible for import*"
       - "Episode file already imported at*"
       - "One or more episodes expected in this release were not imported or missing from the release"
+      # A second grab finished after a better release was already imported.
+      # Sonarr/Radarr correctly refuse it and leave it at importPending for
+      # good. Read from the API `messages` array on 2026-11-30: six Slow
+      # Horses / Haunted Hotel items sat here from 28 November. Blocklisting
+      # them is right: they are worse than what is on disk.
+      - "Not an upgrade for existing*"
+      - "Not a Custom Format upgrade for existing*"
 
   # Stuck in metadata-fetch, or the files vanished underneath the queue item.
   remove_metadata_missing:

@@ -235,32 +235,20 @@ sonarr:
             - 9c11cd3f07101cdba90a2d81cf0e56b4  # LQ
             - e2315f990da2e2cbfc9fa5b7a6fcfe48  # LQ (Release Title)
             - 23297a736ca77c0fc8e70f8edd7ee56c  # Upscaled
-        # JJ's language filtering ask, 2026-08-02: default profile is
-        # English-audio only. Sonarr has no native language field (unlike
-        # Radarr), so this custom-format group is the correct mechanism —
-        # see https://trash-guides.info/Sonarr/Tips/How-to-setup-language-custom-formats/
-        # Score comes from the guide itself, not hand-set here.
+        # Language, guide default since 2026-11-30: `Language: Not Original`
+        # (-10000) is this group's only default member. A release is
+        # rejected when it lacks the show's ORIGINAL language, the same rule
+        # Radarr applies through the profile's "Original" language field
+        # below. An English show rejects an Italian-only dub; a Japanese show
+        # (Fool Night) accepts its dual-audio releases.
         #
-        # Per-item exceptions (e.g. an Afrikaans-language show, anime) need
-        # a SECOND quality profile without this group, assigned to just
-        # those series in Sonarr's UI. Not built yet — do this once JJ has
-        # an actual title to assign it to, see arr-stack-buildout memory.
-        #
-        # `select` adds NON-DEFAULT formats from a group. Formats the guide
-        # marks `default: true` come in whether or not they are listed, so
-        # unwanted ones need `exclude`. Deleting them in Sonarr does nothing:
-        # the next sync recreates them (measured 2026-08-03).
+        # Replaced `Language: Not English`, which rejected every dual-audio
+        # release of a non-English show: on 2026-11-30 Sonarr turned down all
+        # 107 Fool Night S01 releases with it. Which audio TRACK plays first is
+        # a player setting (per-user preferred audio language in Jellyfin and
+        # Silo), not a download filter.
+        # See https://trash-guides.info/Sonarr/Tips/How-to-setup-language-custom-formats/
         - trash_id: 74aff4168620ed49dcc67e92b2c2a5b4  # [Optional] Language Profiles
-          select:
-            - 69aa1e159f97d860440b04cd6d590c4f  # Language: Not English
-          exclude:
-            # `Language: Not Original` is a default member of this group and
-            # scores -10000. It rejects a release whose audio is not the
-            # show's ORIGINAL language, which kills an English dub of an
-            # anime — exactly the case JJ wants to keep available through a
-            # second profile. `Language: Not English` alone is the rule he
-            # asked for, so the original-language one is excluded.
-            - ae575f95ab639ba5d15f663bf019e3e8  # Language: Not Original
 
       skip: []
 

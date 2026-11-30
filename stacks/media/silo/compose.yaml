@@ -34,6 +34,29 @@
 #   recommendations.enabled       true -> false (no AI embedding provider)
 # Writes to /api/v2/admin/settings need an If-Match header with the current
 # ETag. Without it Silo answers 428 and changes nothing.
+#
+# Requests and autoscan, set through the admin API on 2026-11-30:
+#   Plugin catalog: "Approved community" repository enabled. It carries
+#     silo.requests.arr (installation 5). The official repository has only
+#     the autoscan plugin, no request router.
+#   Request integrations (plugin silo.requests.arr), one Radarr and one
+#   Sonarr, each listed twice so Standard routing has an HD and a 4K tier:
+#     Radarr     http://radarr:7878  "Movies - 1080p" (8)       default
+#     Radarr 4K  http://radarr:7878  "Movies - 4K when available" (7)  4K
+#     Sonarr     http://sonarr:8989  "Series - 1080p" (9)       default
+#     Sonarr 4K  http://sonarr:8989  "Series - 4K" (7)          4K
+#   API keys: the RADARR_API_KEY / SONARR_API_KEY Komodo Variables (the same
+#     ones the recyclarr stack uses). Silo stores them encrypted with
+#     SECRET_KEY, so rotating an *arr key means updating the integration too.
+#   request-settings force_dual_quality true -> false. With one Radarr, a
+#     forced second (4K) add fails: the movie already exists.
+#   Autoscan: two "Sonarr/Radarr Webhook" sources (built-in plugin
+#     silo.autoscan.arr-webhook). Radarr and Sonarr each have a Connect >
+#     Webhook named "Silo" on import, upgrade, rename and delete, posting to
+#     http://silo:8080/api/v2/autoscan/webhooks/<token> over `ingress`.
+#     Rotating the token in Silo breaks that URL until it is updated.
+# Silo cannot delete media: the library mount below is read-only and the API
+# has no delete-title operation. Deletion stays with Radarr/Sonarr/Maintainerr.
 
 services:
   silo:

@@ -137,6 +137,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/qbittorrent"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "watch/watch.py", services = ["qbittorrent-watch"], requires = "Restart" },
+]
 
 # --- Environment ---
 # gluetun (AirVPN WireGuard) runs in this stack in front of qBittorrent.
@@ -185,6 +192,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/sonarr"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "../scripts/companion-cleanup.sh", services = ["sonarr"], requires = "Restart" },
+]
 
 # --- Environment ---
 env_file_path = "komodo.env"
@@ -207,6 +221,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/radarr"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "../scripts/companion-cleanup.sh", services = ["radarr"], requires = "Restart" },
+]
 
 # --- Environment ---
 env_file_path = "komodo.env"
@@ -229,6 +250,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/recyclarr"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "configs/recyclarr.yml", services = ["recyclarr"], requires = "Restart" },
+]
 
 # --- Environment ---
 # SONARR_API_KEY / RADARR_API_KEY are Komodo Variables marked "Secret", set
@@ -259,6 +287,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/bazarr"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "../scripts/companion-subs.py", services = ["bazarr"], requires = "Restart" },
+]
 
 # --- Environment ---
 env_file_path = "komodo.env"
@@ -351,6 +386,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/tdarr"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "watch/errors.py", services = ["tdarr-error-watch"], requires = "Restart" },
+]
 
 # --- Environment ---
 env_file_path = "komodo.env"
@@ -402,6 +444,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/media/decluttarr"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "configs/config.yaml", services = ["decluttarr"], requires = "Restart" },
+]
 
 # --- Environment ---
 # SONARR_API_KEY / RADARR_API_KEY already exist as Komodo secret Variables —
@@ -464,6 +513,21 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/platform/homepage"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "config/bookmarks.yaml", services = ["homepage"], requires = "Restart" },
+  { path = "config/custom.css", services = ["homepage"], requires = "Restart" },
+  { path = "config/custom.js", services = ["homepage"], requires = "Restart" },
+  { path = "config/docker.yaml", services = ["homepage"], requires = "Restart" },
+  { path = "config/kubernetes.yaml", services = ["homepage"], requires = "Restart" },
+  { path = "config/proxmox.yaml", services = ["homepage"], requires = "Restart" },
+  { path = "config/services.yaml", services = ["homepage"], requires = "Restart" },
+  { path = "config/settings.yaml", services = ["homepage"], requires = "Restart" },
+  { path = "config/widgets.yaml", services = ["homepage"], requires = "Restart" },
+]
 
 # --- Environment ---
 # Homepage needs a read credential for every service it reports on. All of
@@ -557,6 +621,14 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/platform/authentik"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "blueprints/10-seamless-auth.yaml", services = ["authentik-worker"], requires = "Restart" },
+  { path = "blueprints/20-forward-auth.yaml", services = ["authentik-worker"], requires = "Restart" },
+]
 
 # --- Environment ---
 # Two secrets, both Komodo Variables with "Secret" enabled. Create BOTH before
@@ -730,6 +802,17 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/platform/traefik"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "dynamic/adguard.yml", services = ["traefik"], requires = "Restart" },
+  { path = "dynamic/komodo.yml", services = ["traefik"], requires = "Restart" },
+  { path = "dynamic/middlewares.yml", services = ["traefik"], requires = "Restart" },
+  { path = "dynamic/proxmox.yml", services = ["traefik"], requires = "Restart" },
+  { path = "dynamic/tls.yml", services = ["traefik"], requires = "Restart" },
+]
 
 # --- Environment ---
 # Two secrets, both Komodo Variables with "Secret" enabled:
@@ -1055,6 +1138,13 @@ repo = "ByteSizedPi/proxlab"
 branch = "main"
 run_directory = "stacks/platform/gatus"
 file_paths = ["compose.yaml"]
+# Files the containers read from this repo. DeployStackIfChanged (the gitops
+# procedure) diffs them like compose.yaml and restarts only the named
+# service when one changes, so a config-only commit deploys by itself.
+# Added 2026-11-30; before this a config change needed a compose "touch".
+config_files = [
+  { path = "config/config.yaml", services = ["gatus"], requires = "Restart" },
+]
 
 # --- Environment ---
 # Black-box checks, added 2026-11-24. The ntfy token is not a Komodo

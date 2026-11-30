@@ -55,7 +55,24 @@ fi
 # this file either. printf '\133' is '['.
 OPEN=$(printf '\133\133')
 
-if grep -qF "$OPEN" "$ENV_FILE"; then
+# A file that exists but cannot be read is an error, not a pass. Until
+# 2026-11-30 grep's read error (exit 2) fell into the "no match" branch, so
+# a non-root run printed "all resolved" for a file full of placeholders.
+# Komodo runs this as root, so deploys were never affected.
+if [ ! -r "$ENV_FILE" ]; then
+    echo "check-secrets: cannot read $ENV_FILE (run as root?). Refusing to pass." >&2
+    exit 1
+fi
+
+# grep exits 0 on a match, 1 on no match, 2 on an error. Only 1 is a pass.
+rc=0
+grep -qF "$OPEN" "$ENV_FILE" || rc=$?
+if [ "$rc" -gt 1 ]; then
+    echo "check-secrets: grep failed on $ENV_FILE (exit $rc). Refusing to pass." >&2
+    exit 1
+fi
+
+if [ "$rc" -eq 0 ]; then
     echo "================================================================"
     echo " ABORT: unresolved Komodo Variables in $ENV_FILE"
     echo ""

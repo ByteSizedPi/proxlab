@@ -19,8 +19,21 @@
 #     Silo, so the capability would tune only the Traefik-to-Silo hop.
 #   - No /dev/dri, for the same reason as jellyfin/compose.yaml: no GPU is
 #     passed through to the pve-prod VM.
-#   - No healthcheck. Not verified which HTTP client the image has (gatus
-#     lost its healthcheck to a missing wget, f9eebaf).
+#   - No `healthcheck:` here because the image defines its own. Docker
+#     reported the container `healthy` 33 s after the first start.
+#
+# Settings live in Silo's database, not in this repo. Changed through the
+# admin API on 2026-11-30 (old -> new):
+#   server.lan_discovery          true -> false (advertised an unreachable
+#                                 container address over mDNS)
+#   backup.time                   04:00 -> 12:00 (pve-prod is off at night;
+#                                 restic copies the dump on its next run)
+#   backup.include_intro_fingerprints  false -> true
+#   opslog.max_size_mb            1024 -> 256 (root disk had 15 GB free)
+#   recommendations.*_cron        03:00-05:00 -> 12:00-13:00
+#   recommendations.enabled       true -> false (no AI embedding provider)
+# Writes to /api/v2/admin/settings need an If-Match header with the current
+# ETag. Without it Silo answers 428 and changes nothing.
 
 services:
   silo:

@@ -1,0 +1,114 @@
+# Scrob — self-hosted watch tracker. Added 2026-11-30.
+#
+# Upstream: https://github.com/ellite/scrob (GPL-3.0). Adapted from upstream's
+# docker-compose.yaml.
+#
+# ── Why it is here ──────────────────────────────────────────────────────
+#
+# One watch history for Jellyfin AND Silo that lives on this server, in
+# place of Simkl/MDBList as the shared tracker:
+#
+#   Jellyfin --Webhook plugin--> Scrob <--Silo plugin silo.watchprovider.scrob
+#            <--write-back------
+#
+# Scrob was picked over Floppy, Ryot and Yamtrack because it is the only one
+# with both a documented Jellyfin webhook + write-back AND a Silo plugin, and
+# it imports a Trakt export zip without Trakt VIP. Trakt itself stays on
+# Jellyfin (its plugin) for recommendations; Scrob does not talk to Trakt.
+#
+# External calls: TMDB only (token entered in Scrob's Settings > General).
+# Trakt/Simkl/MDBList/Stremio/Nuvio connections exist in Scrob but are not
+# configured here.
+#
+# ── Standard image + separate Postgres, not the omnibus image ───────────
+#
+# Upstream also ships bellamy/scrob:latest-omnibus with PostgreSQL inside,
+# which is what Silo uses. Not here, because upstream warns that a major
+# version bump of the bundled PostgreSQL "requires a manual data migration",
+# and because backup/restic-backup.sh already dumps separate Postgres
+# containers (Immich) with pg_dump. A pinned postgres:16 is upgraded only
+# when this file says so.
+
+services:
+  scrob:
+    image: bellamy/scrob:latest
+    container_name: scrob
+    depends_on:
+      scrob-db:
+        condition: service_healthy
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+      # JWT signing key. Rotating it logs everyone out and invalidates the
+      # API keys in the Jellyfin webhook URL and Silo's connection.
+      - SECRET_KEY=${SCROB_SECRET_KEY:?SCROB_SECRET_KEY missing, see komodo/resources/stacks.toml}
+      - DATABASE_URL=postgresql+asyncpg://scrob:${SCROB_DB_PASSWORD:?SCROB_DB_PASSWORD missing}@scrob-db:5432/scrob
+      # Off by default upstream. The first account can always register and
+      # becomes admin; after that, accounts are made by the admin.
+      - ENABLE_REGISTRATIONS=false
+    volumes:
+      # Uploaded imports, image cache and app state. On CONFIG_ROOT, so restic
+      # backs it up.
+      - ${CONFIG_ROOT}/scrob/data:/app/backend/data:Z
+
+    # No `ports:` block, same reasoning as prowlarr/compose.yaml: Traefik
+    # reaches it over `ingress`. Jellyfin and Silo reach it there too, as
+    # http://scrob:7330, without going through the proxy.
+    #
+    # No `healthcheck:` here: the image defines one (busybox wget against the
+    # backend's /health).
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ingress
+      - scrob_internal
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.scrob.rule=Host(`scrob.${ADMIN_DOMAIN}`)"
+      - "traefik.http.services.scrob.loadbalancer.server.port=7330"
+      # Admin zone only, like Silo while it is on trial. entrypoints/tls are
+      # deliberately omitted — see the comment in prowlarr/compose.yaml.
+
+  scrob-db:
+    image: postgres:16-alpine
+    container_name: scrob_postgres
+    environment:
+      POSTGRES_USER: scrob
+      POSTGRES_DB: scrob
+      POSTGRES_PASSWORD: ${SCROB_DB_PASSWORD:?SCROB_DB_PASSWORD missing}
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+    volumes:
+      # Live database. Excluded from restic (backup/restic-backup.sh), which
+      # backs up a pg_dump of it instead, taken from scrob_postgres just
+      # before each run.
+      - ${CONFIG_ROOT}/scrob/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scrob -d scrob"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Database stays off `ingress`: only Scrob talks to it.
+    networks:
+      - scrob_internal
+
+networks:
+  ingress:
+    external: true
+  scrob_internal:

@@ -939,6 +939,56 @@ command = "mkdir -p /mnt/safe/immich /mnt/docker-data/appdata/immich/postgres"
 shell_mode = true
 
 [[stack]]
+name = "scrob"
+tags = ["apps", "media"]
+[stack.config]
+server = "pve-prod"
+
+# --- Source ---
+repo = "ByteSizedPi/proxlab"
+branch = "main"
+run_directory = "stacks/apps/scrob"
+file_paths = ["compose.yaml"]
+
+# --- Environment ---
+# Two secrets, Komodo Variables with "Secret" enabled. Create both BEFORE the
+# first deploy:
+#
+#   SCROB_SECRET_KEY   openssl rand -hex 32
+#                      JWT signing key. Rotating it invalidates every login
+#                      and the API keys Jellyfin's webhook and Silo use.
+#   SCROB_DB_PASSWORD  openssl rand -hex 24
+#                      Hex, so it is safe inside DATABASE_URL (no `@`, `:`,
+#                      `/`) and has no `$` for compose to substitute.
+#
+# ⚠️ Like IMMICH_DB_PASSWORD, changing SCROB_DB_PASSWORD after the first
+# deploy does not change the database password: Postgres sets it at initdb
+# only.
+environment = """
+SCROB_SECRET_KEY=[[SCROB_SECRET_KEY]]
+SCROB_DB_PASSWORD=[[SCROB_DB_PASSWORD]]
+"""
+env_file_path = "komodo.env"
+additional_env_files = ["../../common.env", "scrob.env"]
+
+# --- Automation ---
+webhook_enabled = false
+
+# auto_update OFF, like immich and silo: Scrob migrates its schema on start
+# and is a small, fast-moving project. poll_for_updates still reports new
+# images. Deploy by hand.
+auto_update = false
+poll_for_updates = true
+
+# Guard first (a missing Variable passes through as the literal placeholder,
+# and Postgres would initdb with it — unrecoverable without deleting the
+# data directory). Then create the bind sources so a typo fails visibly.
+[stack.config.pre_deploy]
+path = ""
+command = "sh check-secrets.sh komodo.env && mkdir -p /mnt/docker-data/appdata/scrob/data /mnt/docker-data/appdata/scrob/postgres"
+shell_mode = true
+
+[[stack]]
 name = "freshrss"
 tags = ["apps"]
 [stack.config]

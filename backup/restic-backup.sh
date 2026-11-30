@@ -79,6 +79,20 @@ else
   echo "immich_postgres not running - skipping (previous dump is retained)"
 fi
 
+# ── 1. (cont.) Dump the Scrob database ───────────────────────────────────
+#
+# Watch history for Jellyfin and Silo. Same treatment as Immich: the dump is
+# backed up, the live data directory (appdata/scrob/postgres) is excluded.
+log "Dumping Scrob Postgres"
+if docker ps --format '{{.Names}}' | grep -qx scrob_postgres; then
+  docker exec scrob_postgres pg_dump -U scrob -d scrob --clean --if-exists \
+    | gzip -c > "$DUMP_DIR/scrob.sql.gz.tmp"
+  mv -f "$DUMP_DIR/scrob.sql.gz.tmp" "$DUMP_DIR/scrob.sql.gz"
+  echo "wrote $(du -h "$DUMP_DIR/scrob.sql.gz" | cut -f1)"
+else
+  echo "scrob_postgres not running - skipping (previous dump is retained)"
+fi
+
 # ── 1a. Dump the OpenProject database ────────────────────────────────────
 #
 # Client records. The dump goes to /mnt/work/db, not DUMP_DIR, so client data
@@ -193,6 +207,7 @@ restic backup \
   --exclude /mnt/safe/immich/encoded-video \
   --exclude /mnt/work/openproject/postgres \
   --exclude /mnt/docker-data/appdata/silo/postgres \
+  --exclude /mnt/docker-data/appdata/scrob/postgres \
   --exclude '**/lost+found' \
   "${SOURCES[@]}"
 

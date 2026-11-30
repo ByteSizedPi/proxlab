@@ -47,6 +47,24 @@ Slow Horses was grabbed five times before a good release imported.
   which syncs to every indexer in Sonarr and Radarr. A 1-seeder public
   torrent is usually dead or fake.
 
+### Second pass, same evening
+
+Prowlarr's own indexer test, run on each failing indexer:
+
+| Indexer | Result | Action |
+|---|---|---|
+| torrentdownloads | Blocked by Cloudflare, no FlareSolverr tag | Tag `flaresolverr` added, test passes |
+| extratorrent-st | Blocked by Cloudflare, no FlareSolverr tag | Tag `flaresolverr` added, test passes |
+| kickasstorrents-to | Times out even through FlareSolverr | Disabled |
+| kickasstorrents-ws | DNS/SSL failure, the domain no longer connects | Disabled |
+| 1337x | FlareSolverr times out after 60 s on most attempts; 1 grab ever | Disabled |
+| eztv, NoNaMe Club | Pass; the failures were temporary | None |
+
+FlareSolverr itself works (it solves eztv), but it cannot reliably pass
+1337x's Cloudflare challenge. That is a known FlareSolverr limit, not a
+config error. An indexer that needs FlareSolverr gets the `flaresolverr`
+tag in Prowlarr; the proxy is already configured.
+
 ## Better sources, in order of value
 
 ### 1. A private tracker (free, needs an invite or an open signup)

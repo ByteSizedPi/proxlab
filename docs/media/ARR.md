@@ -16,6 +16,7 @@ Written 2026-11-30. Update the status column as items are done.
 | ezstream | Its Sonarr/Radarr webhooks, the exited `postgres` container (`db_main`), its two volumes and network removed. Its source in `~/dev/ezstream` on pve-prod was left alone. |
 | Docker leftovers | Three empty anonymous volumes from 2026-09-10 removed. |
 | Silo | Requests to Radarr/Sonarr and autoscan webhooks. See `stacks/media/silo/compose.yaml`. |
+| Allowed Hosts | Sonarr and Radarr accept only `<app>.admin.jjventer.co.za`, `<app>`, `localhost`, `127.0.0.1` (Settings > General). Takes effect only after a restart. A wrong Host header now gets 400; Prowlarr, Silo, Recyclarr, Seerr, Bazarr, Maintainerr, Homepage and Gatus were checked after the restart. A new app must reach them by one of these names. |
 
 ## Open items, in order
 

@@ -22,3 +22,6 @@ komodo/core.config.toml
 
 # === Editor / tooling ===
 .claude/settings.local.json
+
+# Local API keys handed to Claude; never commit.
+jellyfin_api_key.env

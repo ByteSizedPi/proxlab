@@ -293,6 +293,54 @@ poll_for_updates = true
 
 
 [[stack]]
+name = "silo"
+tags = ["media", "streaming"]
+[stack.config]
+server = "pve-prod"
+
+# --- Source ---
+repo = "ByteSizedPi/proxlab"
+branch = "main"
+run_directory = "stacks/media/silo"
+file_paths = ["compose.yaml"]
+
+# --- Environment ---
+# One secret, a Komodo Variable with "Secret" enabled. Create it before the
+# first deploy:
+#
+#   SILO_SECRET_KEY   openssl rand -base64 48 | tr -d '\n'
+#                     Encrypts credentials Silo stores in its database.
+#                     Changing or losing it makes them unreadable. Keep a
+#                     copy outside Komodo too.
+#
+# base64 never contains `$`, so compose substitution leaves it intact (see
+# the authentik entry).
+environment = """
+SILO_SECRET_KEY=[[SILO_SECRET_KEY]]
+"""
+env_file_path = "komodo.env"
+additional_env_files = ["../../common.env", "silo.env"]
+
+# --- Automation ---
+webhook_enabled = false
+
+# auto_update OFF, like authentik and immich. Silo is pre-1.0, publishes a
+# build on most days, and migrates its bundled PostgreSQL on update.
+# poll_for_updates still reports new builds. Deploy by hand.
+auto_update = false
+poll_for_updates = true
+
+# Guard first: a missing Variable passes through as the literal placeholder,
+# and Silo would then encrypt with a key that is readable in this repo. See
+# stacks/platform/authentik/check-secrets.sh. Then create the bind sources so
+# Docker does not create them root-owned.
+[stack.config.pre_deploy]
+path = ""
+command = "sh check-secrets.sh komodo.env && mkdir -p /mnt/docker-data/appdata/silo /mnt/data/silo/transcode /mnt/data/silo/download-artifacts"
+shell_mode = true
+
+
+[[stack]]
 name = "tdarr"
 tags = ["media", "arr"]
 [stack.config]

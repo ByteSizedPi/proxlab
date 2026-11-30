@@ -1,0 +1,92 @@
+# Silo, on trial beside Jellyfin. Added 2026-11-30.
+#
+# Upstream: https://github.com/Silo-Server/silo-server (AGPL-3.0, pre-1.0).
+# Adapted from upstream docker-compose.yml. The image is the "omnibus" build:
+# Silo, PostgreSQL 18 + pgvector and Redis in ONE container, all state under
+# /config. No separate database service.
+#
+# Jellyfin stays the household server. Silo reads the same library read-only
+# and keeps its own database, so removing it touches nothing in Jellyfin:
+#   1. Stop and delete the stack in Komodo.
+#   2. rm -rf ${CONFIG_ROOT}/silo ${DATA_ROOT}/silo
+#
+# Differences from upstream's compose file, on purpose:
+#   - No `ports:`. Traefik reaches it over `ingress`, same as every other
+#     service here (see prowlarr/compose.yaml). This also drops the direct
+#     UDP port 8094, which only helps clients that connect without a proxy.
+#   - No `cap_add: [NET_ADMIN]`. Upstream uses it to tune TCP (BBR, send
+#     buffer) on client connections. Clients here connect to Traefik, not to
+#     Silo, so the capability would tune only the Traefik-to-Silo hop.
+#   - No /dev/dri, for the same reason as jellyfin/compose.yaml: no GPU is
+#     passed through to the pve-prod VM.
+#   - No healthcheck. Not verified which HTTP client the image has (gatus
+#     lost its healthcheck to a missing wget, f9eebaf).
+
+services:
+  silo:
+    image: ghcr.io/silo-server/silo-server:latest
+    container_name: silo
+    # Upstream: on stop, Silo drains requests, then PostgreSQL shuts down.
+    # Docker's 10 s default would cut the database shutdown short.
+    stop_grace_period: 2m
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      # Master key for credentials Silo encrypts at rest. Silo refuses to
+      # start without it. From Komodo's environment block (komodo.env).
+      # ⚠️ Lose it and the encrypted secrets in the database cannot be read.
+      - SECRET_KEY=${SILO_SECRET_KEY:?SILO_SECRET_KEY missing, see komodo/resources/stacks.toml}
+      - ENABLE_REDIS=${ENABLE_REDIS}
+      - ENABLE_MEILISEARCH=${ENABLE_MEILISEARCH}
+    volumes:
+      # Silo state plus the bundled PostgreSQL and Redis data.
+      # ⚠️ On CONFIG_ROOT, so restic backs it up. A file-level copy of a
+      # running PostgreSQL is not guaranteed to restore. Fine for a trial.
+      # If Silo stays, add a pg_dump before the backup.
+      - ${CONFIG_ROOT}/silo:/config:Z
+      # Same in-container path as Jellyfin (/data/media), read-only. Silo
+      # cannot rename, delete or write .nfo files into the library.
+      - ${DATA_ROOT}/media:/data/media:ro,Z
+      # Transcode segments and prepared downloads. On DATA_ROOT, like Tdarr's
+      # scratch space: disposable, kept off the 64 GB root disk and out of
+      # the backup.
+      - ${DATA_ROOT}/silo/transcode:/tmp/silo-transcode:Z
+      - ${DATA_ROOT}/silo/download-artifacts:/tmp/silo-download-artifacts:Z
+      # Silo samples memory, CPU and load from here. Harmless on a VM.
+      - /proc/meminfo:/host/proc/meminfo:ro
+      - /proc/stat:/host/proc/stat:ro
+      - /proc/loadavg:/host/proc/loadavg:ro
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ingress
+
+    labels:
+      - "traefik.enable=true"
+      # Admin zone only (tailnet) while on trial. The household keeps
+      # Jellyfin. Add a home-zone router like jellyfin's if Silo replaces it.
+      #
+      # Web UI and Silo's own API, container port 8080.
+      - "traefik.http.routers.silo.rule=Host(`silo.${ADMIN_DOMAIN}`)"
+      - "traefik.http.routers.silo.service=silo"
+      - "traefik.http.services.silo.loadbalancer.server.port=8080"
+      # Jellyfin-compatible API, container port 8096, for Jellyfin clients
+      # (Findroid, Infuse, VidHub). Point a client at
+      # https://silo-jf.admin.jjventer.co.za. Upstream enables this listener
+      # by default and an admin can turn it off in Silo's settings.
+      - "traefik.http.routers.silo-jf.rule=Host(`silo-jf.${ADMIN_DOMAIN}`)"
+      - "traefik.http.routers.silo-jf.service=silo-jf"
+      - "traefik.http.services.silo-jf.loadbalancer.server.port=8096"
+      # On the admin routers, entrypoints/tls are deliberately omitted — see
+      # the comment in prowlarr/compose.yaml.
+
+networks:
+  ingress:
+    external: true

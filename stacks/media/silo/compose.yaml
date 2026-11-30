@@ -60,7 +60,10 @@
 
 services:
   silo:
-    image: ghcr.io/silo-server/silo-server:latest
+    # Pinned 2026-11-30 (the digest :latest had then). Silo is pre-1.0 and
+    # publishes no major or minor tags, only build-N. Upgrade by changing
+    # this tag in a commit; Komodo still flags newer images under Updates.
+    image: ghcr.io/silo-server/silo-server:build-3163
     container_name: silo
     # Upstream: on stop, Silo drains requests, then PostgreSQL shuts down.
     # Docker's 10 s default would cut the database shutdown short.

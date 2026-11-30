@@ -1,6 +1,9 @@
 services:
   tdarr:
-    image: ghcr.io/haveagitgat/tdarr:latest
+    # Pinned 2026-11-30 (the digest :latest had then; its label calls it
+    # dev_3.10.00). Tdarr publishes only exact X.YY.ZZ tags. Upgrade by
+    # changing this tag in a commit after reading the release notes.
+    image: ghcr.io/haveagitgat/tdarr:3.10.00
     container_name: tdarr
     environment:
       - PUID=${PUID}

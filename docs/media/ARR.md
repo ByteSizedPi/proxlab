@@ -26,7 +26,13 @@ Most custom Recyclarr rules exist because every source is public. See
 plain TRaSH templates: drop the lowered Bluray minimums, the x265 -2000 /
 `min_format_score -2000` pair, and the custom quality lists.
 
-### 2. Pin major versions of the stateful apps
+### 2. Pin versions of the stateful apps — DONE 2026-11-30
+
+None of the three publishes major or minor tags, so each is pinned to the
+exact build `:latest` resolved to (same digest, no image change): Silo
+`build-3163`, Tdarr `3.10.00`, Jellyfin `12.4ubu2604-ls61` (pushed once
+playback was idle). Komodo still flags newer images; upgrade by commit.
+
 
 Every arr app, Jellyfin, Silo and Tdarr run `:latest`, and Komodo
 `auto_update` deploys new digests unattended. That is how Jellyfin jumped
@@ -35,7 +41,14 @@ fine to automate; major versions are not. Pin a major or minor tag for
 Jellyfin, Silo (pre-1.0, breaking changes expected) and Tdarr, and upgrade
 those by a commit.
 
-### 3. Make 1080p the default for movies
+### 3. Make 1080p the default for movies — Silo done, Seerr open
+
+Seerr's Radarr server uses "Movies - 4K when available" (profile 7) as its
+default, which is why every movie is on 4K. Change it in Seerr > Settings >
+Services > Radarr to "Movies - 1080p", and add the same Radarr again as a
+4K server with profile 7 so "Request in 4K" exists. Existing movies keep
+their profile; changing them would not delete any 4K file.
+
 
 All 14 movies in Radarr sit on "Movies - 4K when available", and
 "Movies - 1080p" holds none. Series already default to 1080p with 4K opt-in.
@@ -59,10 +72,9 @@ it came first. The intended fix is the per-user preferred audio language:
 
 Then delete the release profile.
 
-### 5. Delete the unused Sonarr profile
+### 5. Delete the unused Sonarr profile — DONE 2026-11-30
 
-"Series - 1080p, any language" (id 8) has no series since the language fix.
-Delete it in Sonarr > Settings > Profiles.
+"Series - 1080p, any language" (id 8) deleted.
 
 ### 6. Decide Jellyfin or Silo, then remove what the loser needs
 
@@ -85,13 +97,49 @@ Blockers before Silo can replace Jellyfin:
 - **Requests.** Silo covers Seerr's features (per-season requests, 4K tier,
   approvals, limits, issues). Seerr can go once the household uses Silo.
 
-### 7. qBittorrent restart sidecar
+### 7. qBittorrent restart sidecar — KEEP
 
 `qbittorrent-watch` restarts qBittorrent when it loses its peers after
-gluetun reconnects (2026-11-27). The configuration answer is to bind
-qBittorrent to the tunnel interface (Options > Advanced > Network interface
-= `tun0`), so it rebinds after a reconnect. Try that; if it holds for a few
-weeks, remove the sidecar.
+gluetun reconnects. Binding qBittorrent to `tun0` was the suggested config
+fix, but it was already set (checked 2026-11-30) when the 2026-11-27
+failure happened. The sidecar covers a real gap; it is small and uses the
+standard library only.
+
+### 8. Renovate for pinned tags
+
+Pins only stay safe if someone bumps them. Renovate (a free GitHub app,
+configured by one `renovate.json` in the repo) opens a pull request for
+each new image tag in the compose files. Merging it deploys through the
+gitops procedure. This replaces Komodo auto-update for the pinned stacks
+and keeps every version in git.
+
+### 9. Grow the VM root disk
+
+`/` (CONFIG_ROOT, the 64 GB VM disk) is 78% full with 14 GB free on
+2026-11-30. Jellyfin metadata and trickplay (made for the companions too),
+Silo's bundled PostgreSQL, and container images all grow there. Growing the
+disk in Proxmox and then the filesystem costs nothing and avoids the
+2026-08-31 near miss (see tdarr/compose.yaml).
+
+### 10. One dashboard, one metrics tool
+
+Homepage and Homarr are both dashboards; Netdata and Beszel both collect
+host and container metrics, with Gatus for uptime. Each needs its own
+socket proxy, credentials and upgrades. Keep one of each (Homepage + Beszel
++ Gatus is the lightest set), and remove the rest.
+
+### 11. Narrow the Silo API key
+
+`scripts/silo.local.env` holds an unscoped account key used for this setup.
+Silo supports scoped keys (`GET /api/v2/api-keys/scopes`). Replace it with
+one limited to the admin request and autoscan scopes, or delete it until
+it is needed.
+
+### 12. Give the Silo trial an end date
+
+Running two media servers doubles library scans, metadata and requests.
+Pick a date, decide (see item 6), and remove the loser's stack and custom
+pieces in one go.
 
 ## Standard and fine as is
 

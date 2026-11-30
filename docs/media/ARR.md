@@ -64,8 +64,9 @@ Jellyfin-specific custom pieces (companion scripts, Tdarr flow, UI
 injection) therefore stay too. Maintainerr keeps reading Jellyfin watch
 data, so deleting still works.
 
-If Silo stays for good: add a `pg_dump` of its bundled PostgreSQL to
-`backup/restic-backup.sh` (see the note in its compose file).
+Silo's database backup: Silo dumps it itself daily at 12:00 (keeps 7) into
+appdata, which restic includes; its live `postgres/` folder is excluded
+(`backup/restic-backup.sh`, 2026-11-30).
 
 ### 7. qBittorrent restart sidecar — KEEP
 
@@ -114,6 +115,5 @@ Radarr/Sonarr "Silo" webhooks, and `${CONFIG_ROOT}/silo` plus
   companion subtitle hook.
 - **Prowlarr -> Sonarr/Radarr sync**, **gluetun + AirVPN forwarded port**:
   standard.
-- **Backups**: restic to jjserver and B2, nightly, succeeding. If Silo stays,
-  add a `pg_dump` of its bundled PostgreSQL (see the note in its compose
-  file).
+- **Backups**: restic to jjserver and B2, nightly, succeeding. Silo's
+  database is covered by its own daily dump (see item 6).

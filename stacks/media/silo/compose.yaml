@@ -77,9 +77,10 @@ services:
       - ENABLE_MEILISEARCH=${ENABLE_MEILISEARCH}
     volumes:
       # Silo state plus the bundled PostgreSQL and Redis data.
-      # ⚠️ On CONFIG_ROOT, so restic backs it up. A file-level copy of a
-      # running PostgreSQL is not guaranteed to restore. Fine for a trial.
-      # If Silo stays, add a pg_dump before the backup.
+      # On CONFIG_ROOT, so restic backs it up, except the live postgres/
+      # folder (excluded in backup/restic-backup.sh). The database is covered
+      # by Silo's own daily dump at 12:00 (keeps 7), written under
+      # silo/artwork/backups/ here. Restore through Silo's backup restore.
       - ${CONFIG_ROOT}/silo:/config:Z
       # Same in-container path as Jellyfin (/data/media), read-only. Silo
       # cannot rename, delete or write .nfo files into the library.

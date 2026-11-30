@@ -20,6 +20,25 @@
 # Trakt/Simkl/MDBList/Stremio/Nuvio connections exist in Scrob but are not
 # configured here.
 #
+# ── Connections, set up 2026-11-30 (stored in Scrob's database) ─────────
+#
+#   Trakt: one-time import of a Trakt export zip (27 movies, 796 episodes,
+#     47 ratings; 140 skipped). Re-uploading a newer export is deduplicated.
+#   Jellyfin: media-server connection 1, http://jellyfin:8096, user jj by
+#     its Jellyfin user ID (the username fails Scrob's test with a 400).
+#     Token: a Jellyfin API key named "Scrob" (admin-strength, like every
+#     Jellyfin API key; revoke it alone if needed). Pull every 6h, push
+#     watched + ratings every 1h. First pull: 12 movies, 421 episodes.
+#     Real-time: Jellyfin Webhook plugin destination "Scrob", posting to
+#     http://scrob:7330/api/proxy/webhooks/jellyfin/1?api_key=<Scrob key>,
+#     playback/user-data/item events, movies + episodes, user jj only,
+#     "Send all properties", no template. Backup of the plugin XML before
+#     the change: Jellyfin.Plugin.Webhook.xml.bak-2026-11-30.
+#   Silo: plugin silo.watchprovider.scrob (see silo/compose.yaml).
+#   The Scrob API key lives in scripts/scrob.local.env (git-ignored).
+#     Connection management (/auth/connections) needs a browser session;
+#     the API key only works for sync, history and webhook routes.
+#
 # ── Standard image + separate Postgres, not the omnibus image ───────────
 #
 # Upstream also ships bellamy/scrob:latest-omnibus with PostgreSQL inside,

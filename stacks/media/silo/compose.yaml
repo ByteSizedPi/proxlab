@@ -100,6 +100,17 @@
 #     (POST /Simkl/oauth/device/{userId}, then .../poll).
 #   Simkl's Trakt zip import is PRO/VIP-only for now (Nov 2026), and
 #     Trakt blocks Simkl's API, so past Trakt history is not in Simkl.
+#
+# SUPERSEDED the same evening by Scrob (stacks/apps/scrob), self-hosted:
+#   Simkl (installation 10) and the MDBList watch provider (9) were
+#   disconnected and uninstalled; Jellyfin's Simkl plugin removed too.
+#   Plugin silo.watchprovider.scrob 0.3.3, approved community
+#     (installation 11). Admin profile connected with server URL
+#     http://scrob:7330 (over `ingress`) and the Scrob user's API key
+#     (scripts/scrob.local.env, git-ignored). Everything syncs both ways.
+#   First sync: 107 of 139 watched and 10 of 45 ratings imported; the rest
+#     are titles not in Silo's library ("no tmdb_id match").
+#   The MDBList *ratings* plugin (installation 7) stays.
 # Silo cannot delete media: the library mount below is read-only and the API
 # has no delete-title operation. Deletion stays with Radarr/Sonarr/Maintainerr.
 

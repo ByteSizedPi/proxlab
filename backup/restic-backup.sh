@@ -192,8 +192,14 @@ restic backup \
   --exclude /mnt/safe/immich/thumbs \
   --exclude /mnt/safe/immich/encoded-video \
   --exclude /mnt/work/openproject/postgres \
+  --exclude /mnt/docker-data/appdata/silo/postgres \
   --exclude '**/lost+found' \
   "${SOURCES[@]}"
+
+# silo/postgres is Silo's live database. Silo dumps it itself, daily at
+# 12:00, keeping 7 (backup.time / backup keep in its admin settings), to
+# appdata/silo/silo/artwork/backups/<server id>/<time>/db.dump, which this
+# backup does include. Restore through Silo's own backup restore.
 
 # thumbs/ and encoded-video/ are excluded because Immich regenerates both from
 # the originals. They were 4.5 GB on jjserver for this library - real money on

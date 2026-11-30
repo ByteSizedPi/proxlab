@@ -55,6 +55,51 @@
 #     Webhook named "Silo" on import, upgrade, rename and delete, posting to
 #     http://silo:8080/api/v2/autoscan/webhooks/<token> over `ingress`.
 #     Rotating the token in Silo breaks that URL until it is updated.
+#
+# Seerr routing, set through the admin API on 2026-11-30 (supersedes the
+# direct routing above for HD requests):
+#   Plugin silo.requests.seerr 0.2.3, approved community (installation 8).
+#   Integration "Seerr": http://seerr:5055 over `ingress`, Seerr's own API
+#     key (main.apiKey in ${CONFIG_ROOT}/seerr/settings.json). Requester
+#     mode "mapped": a Silo user becomes the Seerr user with the same email,
+#     created if missing, falling back to Seerr's admin. Auto-approve on.
+#     supports_4k off: Seerr has one Radarr and one Sonarr, neither 4K.
+#   Routing went to "advanced" by itself (two servers per media type):
+#     Movies  1080p -> Seerr          4K -> none
+#     Series  1080p -> Seerr          4K -> Sonarr 4K (direct, above)
+#   The direct Radarr and Sonarr integrations stay enabled but no route
+#   uses them. Point the two fallback routes back at them to undo this.
+#
+# MDBList, set through the admin API on 2026-11-30:
+#   Plugin silo.mdblist "MDBList Ratings" 0.5.2 from the official repository
+#     (installation 7). Metadata enrichment only: IMDb/TMDB/Rotten Tomatoes
+#     ratings, MDBList score, certifications. Silo appended it below TMDB in
+#     the Movies (movie) and Series (series) provider chains by itself.
+#   API key: the same MDBList key Jellyfin Enhanced uses (MdblistApiKey in
+#     its plugin XML). Free tier is 1,000 requests a day, shared by both.
+#   Showing RT and MDBList scores on title pages is a UI toggle (Settings >
+#     Library & Metadata > Ratings), not an admin setting.
+#   Plugin silo.watchprovider.mdblist 0.4.0 from the official repository
+#     (installation 9). Watch history, watchlist, favorites and ratings
+#     sync. No server settings: each profile connects its own MDBList API
+#     key. MDBList has no live Trakt link (only a one-time Trakt export
+#     import), and its Jellyfin plugin targets ABI 10.11, so it cannot be
+#     the shared tracker yet.
+#
+# Simkl, the shared watch tracker for Jellyfin and Silo (2026-11-30):
+#   Plugin silo.watchprovider.simkl 0.5.2 from the official repository
+#     (installation 10). Global setting: client ID of a Simkl app of type
+#     "TV, devices & command line" (simkl.com/settings/developer). Do not
+#     change it while profiles are connected. Each profile connects with a
+#     PIN at simkl.com/pin.
+#     App: "Silo home server", AUTH V2, Simkl app #8276909. Admin profile
+#     connected 2026-11-30; MDBList on that profile now syncs favorites and
+#     watchlist only (watched, progress, scrobble, ratings off).
+#   Jellyfin runs the Simkl plugin from Jellyfin Stable and keeps Trakt.
+#     User jj linked by device code through the plugin's own API
+#     (POST /Simkl/oauth/device/{userId}, then .../poll).
+#   Simkl's Trakt zip import is PRO/VIP-only for now (Nov 2026), and
+#     Trakt blocks Simkl's API, so past Trakt history is not in Simkl.
 # Silo cannot delete media: the library mount below is read-only and the API
 # has no delete-title operation. Deletion stays with Radarr/Sonarr/Maintainerr.
 

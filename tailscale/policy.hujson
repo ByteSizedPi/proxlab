@@ -136,17 +136,33 @@
   // route and the exit node. Verified after the change: 0.0.0.0/0, ::/0 and
   // 10.42.0.0/24 all still advertised.
   //
-  // The block below would replace the key-based aliases with policy-driven
-  // access and per-session audit, which is a real improvement, but it needs
-  // `tailscale up --ssh` on every host and it changes how you log in. Add it
-  // as its own change, not folded into the tagging rollout:
+  // Re-enabled on purpose on 2026-12-01, for every node, by the `ssh` block
+  // below. Decision: the tailnet is the trusted network, so SSH between my
+  // own devices and the servers should just work, without copying keys.
   //
-  //   "ssh": [
-  //     {
-  //       "action": "check",          // "accept" for no re-auth prompt
-  //       "src":    ["autogroup:member"],
-  //       "dst":    ["tag:infra", "tag:services", "tag:router"],
-  //       "users":  ["autogroup:nonroot", "root"],
-  //     },
-  //   ],
+  //   accept, not check  "check" makes you re-authenticate in a browser
+  //                      every 12 h. On a tailnet with one human that is
+  //                      friction with no gain.
+  //   autogroup:self     every untagged device I own (laptop, omarchy).
+  //   the three tags     the servers, once they carry their tags.
+  //   users              any local non-root user, and root (pve, LXCs).
+  //
+  // Each host also needs `sudo tailscale set --ssh` (never `tailscale up`,
+  // see above). Tailscale SSH then answers port 22 for tailnet traffic only.
+  // LAN addresses (10.42.0.x) still reach the normal sshd with keys.
+  // Android cannot be a Tailscale SSH server, only a client.
+  "ssh": [
+    {
+      "action": "accept",
+      "src":    ["autogroup:member"],
+      "dst":    ["autogroup:self"],
+      "users":  ["autogroup:nonroot", "root"],
+    },
+    {
+      "action": "accept",
+      "src":    ["autogroup:member"],
+      "dst":    ["tag:infra", "tag:services", "tag:router"],
+      "users":  ["autogroup:nonroot", "root"],
+    },
+  ],
 }

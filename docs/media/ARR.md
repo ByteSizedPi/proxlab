@@ -107,6 +107,34 @@ No end date (decided 2026-11-30). Retire it by removing the stack, its
 Radarr/Sonarr "Silo" webhooks, and `${CONFIG_ROOT}/silo` plus
 `${DATA_ROOT}/silo`.
 
+## Maintainerr "Leaving soon" rules
+
+The rules live in Maintainerr's database, not in this repo. Back it up
+before changing them (`maintainerr.sqlite.bak-<date>` next to the live file).
+
+**Shows** (rule group 2). All must be true:
+
+1. Someone has watched at least one episode (Jellyfin).
+2. Everyone who watched an episode is in "users that watched every
+   episode".
+3. Watched episodes = episodes in Jellyfin. Added 2026-12-04: "every
+   episode" in check 2 only counts episodes *someone* has watched, so on its
+   own it also matches a show that was left half-watched.
+4. Sonarr: 0 missing episodes in the show. Added 2026-12-04, so a show
+   waiting for monitored episodes that are not downloaded yet stays.
+5. Favorited by nobody.
+6. No episode watched in the last 3 days.
+
+Deleted through Sonarr 14 days after it enters the collection.
+
+**Limit:** Maintainerr only sees what is on disk and monitored. A show
+whose later seasons are not monitored in Sonarr looks finished once the
+downloaded season is watched. On 2026-12-04 that put Solar Opposites (1
+season, 10 episodes) and Peep Show (1 series, 6 episodes) in Leaving soon.
+Both were excluded in Maintainerr (Exclusions, rule group 2). To keep a
+show like that: favorite it in Jellyfin, exclude it in Maintainerr, or
+monitor its next season in Sonarr.
+
 ## Standard and fine as is
 
 - **Recyclarr** with the TRaSH templates: the right tool. Keep it.

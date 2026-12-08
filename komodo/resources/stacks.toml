@@ -20,7 +20,7 @@
 ##                                           (prowlarr, radarr, sonarr,
 ##                                            bazarr, qbittorrent, tdarr)
 ##                           + streaming    consumption
-##                                           (jellyfin, seerr)
+##                                           (jellyfin, plex, seerr)
 ##                 platform  + ingress      traefik, cloudflared
 ##                           + security     authelia, crowdsec,
 ##                                           docker-socket-proxy
@@ -373,6 +373,30 @@ poll_for_updates = true
 path = ""
 command = "sh check-secrets.sh komodo.env && mkdir -p /mnt/docker-data/appdata/silo /mnt/data/silo/transcode /mnt/data/silo/download-artifacts"
 shell_mode = true
+
+
+[[stack]]
+name = "plex"
+tags = ["media", "streaming"]
+[stack.config]
+server = "pve-prod"
+
+# --- Source ---
+# Retired 2026-11-23 (207936d), restored 2026-12-08 to retry the Hisense
+# VIDAA TV in the house now that the roof cable runs at gigabit.
+repo = "ByteSizedPi/proxlab"
+branch = "main"
+run_directory = "stacks/media/plex"
+file_paths = ["compose.yaml"]
+
+# --- Environment ---
+env_file_path = "komodo.env"
+additional_env_files = ["../../common.env", "plex.env"]
+
+# --- Automation ---
+webhook_enabled = false
+auto_update = true
+poll_for_updates = true
 
 
 [[stack]]

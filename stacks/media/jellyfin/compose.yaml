@@ -33,8 +33,20 @@ services:
     # memory: "transcoding in the background" is Tdarr's job either way,
     # this only affects live playback transcodes Tdarr didn't pre-handle.
     #
-    # No `ports:` block, same reasoning as prowlarr/compose.yaml — Traefik
-    # reaches it over `ingress`.
+    # Traefik reaches it over `ingress`. The one exception is the port below.
+    #
+    # Jellyfin on the LAN for the Hisense VIDAA TV in the house (house Wi-Fi
+    # "17 Mozart", 10.0.0.0/24). That network has no route to 10.42.0.0/24
+    # and resolves names through the Nokia, not AdGuard, so the home-zone
+    # name does not work there. The AX10 forwards its WAN address
+    # 10.0.0.240:8096 to 10.42.0.11:8096 (a Virtual Server rule in the AX10
+    # UI, not in this repo), and the TV browser opens http://10.0.0.240:8096 .
+    # Same pattern as plex/compose.yaml. Bound to LAN_IP only, never the
+    # tailnet address. LocalNetworkSubnets (below) already holds 10.0.0.0/24,
+    # so the TV is a LOCAL client. Added 2026-12-08, after the Plex VIDAA app
+    # forced a CPU transcode of 4K HEVC MKV files (see docs/network/).
+    ports:
+      - "${LAN_IP}:8096:8096"
     security_opt:
       - no-new-privileges:true
     healthcheck:

@@ -12,11 +12,36 @@
 # ⚠️ Editing only config/config.yaml does NOT redeploy (Komodo redeploys when
 # this file changes). Edit the "Config pass" line in the same commit.
 # Config pass 2026-11-24: first version.
+#
+# Start delay (2026-12-16): Gatus waits 300 s before its first check. At boot,
+# Docker starts every container at the same time, and the slow apps were not
+# ready inside the 3 minute alert window. Each boot then sent a "failed 3
+# times" and a "resolved" message for every check. Compose depends_on cannot
+# fix this: the other apps are in other stacks, and the Docker daemon ignores
+# depends_on when it restarts containers at boot.
+# The image has no shell, so gatus-busybox copies a static busybox into the
+# "gatus-bin" volume, and Gatus runs "sleep 300" from it before /gatus starts.
+# The volume keeps the binary, so the delay also works at boot, when
+# gatus-busybox does not run. Side effect: the status page is down for 5
+# minutes after every boot and every redeploy.
 
 services:
+  gatus-busybox:
+    image: busybox:musl
+    container_name: gatus-busybox
+    command: ["cp", "/bin/busybox", "/bin-out/busybox"]
+    volumes:
+      - gatus-bin:/bin-out
+    restart: "no"
+    network_mode: none
+
   gatus:
     image: ghcr.io/twin/gatus:latest
     container_name: gatus
+    depends_on:
+      gatus-busybox:
+        condition: service_completed_successfully
+    entrypoint: ["/busybox/busybox", "sh", "-c", "/busybox/busybox sleep 300 && exec /gatus"]
     environment:
       - TZ=${TZ}
       - GATUS_CONFIG_PATH=/config/config.yaml
@@ -25,6 +50,7 @@ services:
     volumes:
       - ./config:/config:ro
       - ${CONFIG_ROOT}/gatus/data:/data
+      - gatus-bin:/busybox:ro
     extra_hosts:
       # Komodo Core listens on the host, not on a Docker network.
       - "host.docker.internal:host-gateway"
@@ -47,6 +73,9 @@ services:
       - "traefik.http.routers.gatus.rule=Host(`status.${ADMIN_DOMAIN}`)"
       - "traefik.http.services.gatus.loadbalancer.server.port=8080"
       - "traefik.http.routers.gatus.middlewares=authentik@file"
+
+volumes:
+  gatus-bin:
 
 networks:
   ingress:

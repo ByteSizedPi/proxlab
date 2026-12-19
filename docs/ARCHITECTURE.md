@@ -241,6 +241,11 @@ fails too, not only the home zone. Corrected 2026-09-29.
 
 #### Fix: publish the home zone in public DNS
 
+**Applied 2026-12-19.** The record exists in Cloudflare. Checked the same day:
+Cloudflare, 1.1.1.1 and the AX10 (`10.42.0.1`) all answer
+`jellyfin.home.jjventer.co.za` with `10.42.0.11`. `*.admin` names still have
+no public record.
+
 Keep both resolvers in the DHCP list. Make both of them give the same answer
 instead:
 

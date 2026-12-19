@@ -110,12 +110,30 @@
       "dst": ["tag:infra"],
       "ip": ["tcp:22"],
     },
+
+    // 4. Servers -> split-DNS resolvers.
+    //
+    // Found on 2026-12-19 in the network audit, before any tag was applied.
+    // pve and pve-prod run with accept-dns on. Tailscale's split DNS sends
+    // admin.jjventer.co.za to AdGuard (100.66.112.68, tag:infra) and jj.home
+    // to jjserver (tag:infra) OVER THE TAILNET. Without this grant, tagging
+    // the servers stops those lookups. Gatus then reports homepage.admin and
+    // komodo.admin down, and Authentik and Silo cannot reach auth.admin.
+    //
+    // Checked at the same time: no other server-to-server traffic uses
+    // tailnet addresses. Traefik reaches pve and AdGuard on 10.42.0.x,
+    // Komodo Periphery is local, and Beszel watches pve-prod only.
+    {
+      "src": ["tag:services", "tag:infra", "tag:router"],
+      "dst": ["tag:infra"],
+      "ip": ["udp:53", "tcp:53"],
+    },
   ],
 
   // ── Deliberately absent ────────────────────────────────────────────────
   //
   // No grant lets tag:infra, tag:services or tag:router open a connection to
-  // a personal device, or to each other beyond grant 3. Servers answer; they
+  // a personal device, or to each other beyond grants 3 and 4. Servers answer; they
   // do not initiate. Removing that path is most of the value here.
   //
   // Tailscale SSH is also absent, and that has a live consequence.

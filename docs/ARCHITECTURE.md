@@ -58,6 +58,26 @@ Addresses live in these places, which is where to look when one is wrong:
 Without it, cloud-init rewrites the netplan file back to DHCP on every boot and
 the static address silently disappears.
 
+Since 2026-12-19, `pve-prod` also carries `/etc/cloud/cloud-init.disabled`, so
+cloud-init does not run at all. Proxmox derives the cloud-init instance-id from
+the VM config. A config change on VM 110 gave it a new id on 2026-10-08,
+2026-12-13 and 2026-12-16. Each new id made cloud-init generate new SSH host
+keys, and SSH clients then warned about a changed host key. To change the
+network now, edit the netplan file. `qm set 110 --ipconfig0` has no effect.
+
+The LXCs get their DNS servers from `pct config <id>` as well. If `nameserver`
+is not set, Proxmox copies pve's `/etc/resolv.conf` (`100.100.100.100`) into
+the container. LXC 101 runs Tailscale with DNS off, so nothing answers on that
+address there, and the container could not resolve names or update. Fixed on
+2026-12-19 with `pct set 101 --nameserver "10.42.0.12 9.9.9.9"`.
+
+### Host SSH
+
+`pve` accepts SSH keys only: `/etc/ssh/sshd_config.d/10-hardening.conf` sets
+`PermitRootLogin prohibit-password` and `PasswordAuthentication no` (2026-12-19).
+The web UI on 8006 still accepts the root password, through PAM. `pve-prod`
+refused SSH passwords already.
+
 ## Getting in when the LAN is broken
 
 `pve` and `pve-prod` both run Tailscale directly, not only through the subnet

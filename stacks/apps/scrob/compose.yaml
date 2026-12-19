@@ -130,4 +130,7 @@ services:
 networks:
   ingress:
     external: true
+  # internal: true since 2026-12-19 (audit finding 15): Postgres needs no
+  # route to the internet. scrob itself goes out over ingress.
   scrob_internal:
+    internal: true

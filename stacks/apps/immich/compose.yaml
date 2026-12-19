@@ -85,6 +85,9 @@ services:
         max-file: "3"
     networks:
       - immich_internal
+      # immich_internal has no route out (internal: true). This one does, so
+      # the container can still download models from Hugging Face.
+      - immich_egress
 
   redis:
     image: docker.io/valkey/valkey:8-bookworm
@@ -149,4 +152,13 @@ networks:
   # Stack-local. immich-server talks to redis, postgres and the ML container
   # over this and nothing else needs to reach them. NOT the shared `media`
   # network — Immich has no relationship with the *arr stack.
+  #
+  # internal: true since 2026-12-19 (audit finding 15): no route to the
+  # internet. Postgres and Valkey never need one. immich-server goes out over
+  # ingress, and machine learning over immich_egress below.
   immich_internal:
+    internal: true
+
+  # Outbound only, for immich-machine-learning's model downloads. Nothing
+  # else joins it, so the database stays off any network with a route out.
+  immich_egress:

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TV probe</title>
+<style>
+  body { background:#111; color:#eee; font:22px/1.35 sans-serif; margin:30px 50px; }
+  h1 { font-size:34px; margin:0 0 10px; }
+  #status { font-size:30px; padding:12px 18px; background:#333; display:inline-block; margin-bottom:16px; }
+  .ok { color:#6d6; } .no { color:#e66; } .maybe { color:#ec5; }
+  table { border-collapse:collapse; }
+  td { padding:2px 18px 2px 0; vertical-align:top; }
+  .k { color:#999; }
+</style>
+</head>
+<body>
+<h1>TV capability probe</h1>
+<div id="status">Running checks...</div>
+<table id="out"></table>
+<script>
+// ES5 only: the VIDAA browser engine may be old.
+var R = { tests: {}, errors: [] };
+var rows = [];
+
+function add(name, value) {
+  R.tests[name] = value;
+  var cls = value === true || value === "probably" || value === "supported" ? "ok"
+          : value === false || value === "" || value === "unsupported" ? "no" : "maybe";
+  rows.push('<tr><td class="k">' + name + '</td><td class="' + cls + '">' +
+            String(value === "" ? "(empty)" : value) + '</td></tr>');
+}
+function render() { document.getElementById("out").innerHTML = rows.join(""); }
+function safe(fn) { try { return fn(); } catch (e) { R.errors.push(String(e)); return "error: " + e; } }
+
+// 1. Identity
+add("userAgent", navigator.userAgent);
+add("screen", screen.width + "x" + screen.height + " @ dpr " + (window.devicePixelRatio || 1));
+add("window", window.innerWidth + "x" + window.innerHeight);
+add("deviceMemory GB", navigator.deviceMemory || "n/a");
+add("cpu cores", navigator.hardwareConcurrency || "n/a");
+
+// 2. VIDAA install hooks and vendor globals
+add("Hisense_installApp", typeof window.Hisense_installApp);
+var vendor = [];
+safe(function () {
+  for (var k in window) {
+    if (/hisense|vidaa|omi_|juji|opera/i.test(k)) vendor.push(k);
+  }
+});
+add("vendor globals", vendor.join(", ") || "none");
+
+// 3. Codecs: MediaSource (what a web player like Jellyfin uses) and <video>
+var codecs = {
+  "H.264 high 4K":      'video/mp4; codecs="avc1.640033"',
+  "HEVC main":          'video/mp4; codecs="hvc1.1.6.L150.B0"',
+  "HEVC main10 (4K)":   'video/mp4; codecs="hvc1.2.4.L153.B0"',
+  "HEVC hev1 main10":   'video/mp4; codecs="hev1.2.4.L153.B0"',
+  "AV1 main10":         'video/mp4; codecs="av01.0.13M.10"',
+  "VP9 profile 2":      'video/webm; codecs="vp09.02.51.10"',
+  "Dolby Vision p5":    'video/mp4; codecs="dvh1.05.06"',
+  "Dolby Vision p8":    'video/mp4; codecs="dvh1.08.06"',
+  "AAC":                'audio/mp4; codecs="mp4a.40.2"',
+  "AC-3":               'audio/mp4; codecs="ac-3"',
+  "E-AC-3":             'audio/mp4; codecs="ec-3"',
+  "Opus":               'audio/webm; codecs="opus"',
+  "FLAC":               'audio/mp4; codecs="flac"',
+  "DTS":                'audio/mp4; codecs="dtsc"',
+  "TrueHD":             'audio/mp4; codecs="mlpa"'
+};
+var hasMSE = !!(window.MediaSource && MediaSource.isTypeSupported);
+add("MediaSource API", hasMSE);
+var v = document.createElement("video");
+for (var name in codecs) {
+  (function (n, t) {
+    if (hasMSE) add("MSE " + n, safe(function () { return MediaSource.isTypeSupported(t); }));
+    add("video " + n, safe(function () { return v.canPlayType(t); }));
+  })(name, codecs[name]);
+}
+add("video MKV container", safe(function () { return v.canPlayType("video/x-matroska"); }));
+add("HLS native", safe(function () { return v.canPlayType("application/vnd.apple.mpegurl"); }));
+
+// 4. HDR display and decode
+add("CSS HDR (dynamic-range: high)", safe(function () {
+  return window.matchMedia ? matchMedia("(dynamic-range: high)").matches : "n/a";
+}));
+add("CSS color-gamut rec2020", safe(function () {
+  return window.matchMedia ? matchMedia("(color-gamut: rec2020)").matches : "n/a";
+}));
+
+var pending = 0;
+function done() {
+  pending--;
+  if (pending <= 0) finish();
+}
+if (navigator.mediaCapabilities && navigator.mediaCapabilities.decodingInfo) {
+  var cfgs = {
+    "decode HEVC 4K HDR10": { contentType: 'video/mp4; codecs="hvc1.2.4.L153.B0"', transferFunction: "pq", colorGamut: "rec2020" },
+    "decode HEVC 4K SDR":   { contentType: 'video/mp4; codecs="hvc1.1.6.L150.B0"' },
+    "decode AV1 4K HDR10":  { contentType: 'video/mp4; codecs="av01.0.13M.10"', transferFunction: "pq", colorGamut: "rec2020" }
+  };
+  for (var c in cfgs) {
+    pending++;
+    (function (label, vid) {
+      vid.width = 3840; vid.height = 2160; vid.bitrate = 60000000; vid.framerate = 24;
+      navigator.mediaCapabilities.decodingInfo({ type: "media-source", video: vid }).then(function (r) {
+        add(label, r.supported ? (r.smooth ? "supported, smooth" : "supported, not smooth") : "unsupported");
+        done();
+      }, function (e) { add(label, "error: " + e); done(); });
+    })(c, cfgs[c]);
+  }
+} else {
+  add("mediaCapabilities", "n/a");
+}
+
+// 5. DRM systems (shows what the native apps use)
+var keySystems = ["com.widevine.alpha", "com.microsoft.playready", "com.microsoft.playready.recommendation"];
+if (navigator.requestMediaKeySystemAccess) {
+  for (var i = 0; i < keySystems.length; i++) {
+    pending++;
+    (function (ks) {
+      navigator.requestMediaKeySystemAccess(ks, [{
+        initDataTypes: ["cenc"],
+        videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }]
+      }]).then(function () { add("DRM " + ks, true); done(); },
+               function () { add("DRM " + ks, false); done(); });
+    })(keySystems[i]);
+  }
+} else {
+  add("EME (DRM API)", false);
+}
+
+// 6. Platform features a custom app would use
+add("fetch", typeof window.fetch);
+add("Promise", typeof window.Promise);
+add("localStorage", safe(function () { localStorage.setItem("p", "1"); return true; }));
+add("WebGL", safe(function () {
+  var c = document.createElement("canvas");
+  return !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
+}));
+add("ES2015 arrow functions", safe(function () { return !!new Function("return (() => 1)()"); }));
+add("ES2017 async", safe(function () { return !!new Function("return (async function(){})"); }));
+
+// Send the report to the server, then show the result on screen.
+var sent = false;
+function finish() {
+  if (sent) return;
+  sent = true;
+  render();
+  R.time = new Date().toString();
+  var x = new XMLHttpRequest();
+  x.open("POST", "/report", true);
+  x.setRequestHeader("Content-Type", "application/json");
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) return;
+    var s = document.getElementById("status");
+    if (x.status === 200) { s.className = "ok"; s.innerHTML = "Done. Report sent. Tell Claude."; }
+    else { s.className = "no"; s.innerHTML = "Checks done, but the report did not send (HTTP " + x.status + "). Read the table aloud."; }
+  };
+  x.send(JSON.stringify(R));
+}
+render();
+if (pending === 0) finish();
+setTimeout(finish, 8000);  // do not wait forever for a promise that never settles
+</script>
+</body>
+</html>

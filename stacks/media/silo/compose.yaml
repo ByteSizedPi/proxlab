@@ -111,6 +111,13 @@
 #   First sync: 107 of 139 watched and 10 of 45 ratings imported; the rest
 #     are titles not in Silo's library ("no tmdb_id match").
 #   The MDBList *ratings* plugin (installation 7) stays.
+#   Silo's task "Sync Watch Providers" (sync_watch_providers) runs every
+#     5 minutes plus at startup, changed 2026-12-02 from the default 1 hour
+#     (PUT /admin/tasks/sync_watch_providers/triggers). Watches started in
+#     Silo reach Scrob live by scrobble. Scrob-to-Silo waits for this task.
+#   Not used: Settings > Users > History import. It only copies Jellyfin into
+#     Silo (watched, progress, favorites, watchlist, no ratings), runs only on
+#     demand, and never writes Silo plays back to Jellyfin.
 # Silo cannot delete media: the library mount below is read-only and the API
 # has no delete-title operation. Deletion stays with Radarr/Sonarr/Maintainerr.
 

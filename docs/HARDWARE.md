@@ -870,6 +870,14 @@ new cable changes LAN speed between the house and the bedroom, not internet
 speed. One SSH stream from a VM probably limits the 720 to 740 Mbit/s figure.
 iperf3 was not used, because a published Docker port on jjserver bypasses ufw.
 
+**REVERTED before 2026-12-19: back on the original cable.** JJ took the new
+run out and reconnected the old CAT5e cable. On 2026-12-19, 100 MB SSH streams
+between pve-prod and jjserver measured 86 Mbit/s (to jjserver) and 87 Mbit/s
+(from jjserver): the 100 Mbit/s limit of the old cable again. Internet speed
+does not change, because the ISP line (about 93/48 Mbit/s) is slower than
+both cables. The cost is LAN traffic across the roof only, for example restic
+backups from pve-prod to jjserver.
+
 ---
 
 ## `pve`: PSU 2 has mains, but reports a power-good failure (2026-09-10)

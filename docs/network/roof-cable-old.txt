@@ -1,0 +1,47 @@
+==========================================================
+ Roof cable test: roof-cable-old
+ 2026-12-08T16:33:28+02:00
+==========================================================
+
+### 1. Link facts
+
+jjserver eno1:
+	Speed: 1000Mb/s
+	Duplex: Full
+	rx_errors: 21
+pve nic0:
+	Speed: 1000Mb/s
+	Duplex: Full
+	rx_errors: 315
+AX10 WAN port: read it in the AX10 web UI (Internet / WAN status).
+
+### 2. Idle latency (pve, 20 pings)
+
+  10.0.0.254   20 packets transmitted, 20 received, 0% packet loss, time 3810ms rtt min/avg/max/mdev = 0.971/1.112/1.571/0.139 ms 
+  10.0.0.101   20 packets transmitted, 20 received, 0% packet loss, time 3812ms rtt min/avg/max/mdev = 1.001/1.248/1.688/0.176 ms 
+
+### 3. SSH streams across the roof cable (300 MB each)
+
+control: jjserver AES-128-GCM speed (SSH cipher ceiling, no cable)
+    11109 Mbit/s   (16 KB blocks)
+jjserver -> pve-prod (download through cable)
+     91.7 Mbit/s   (300 MB in 27.4 s)
+pve-prod -> jjserver (upload through cable)
+     92.0 Mbit/s   (300 MB in 27.3 s)
+
+### 4. Latency to the Nokia while the cable is full (download)
+
+  under load   40 packets transmitted, 40 received, 0% packet loss, time 7828ms rtt min/avg/max/mdev = 1.092/1.359/1.872/0.159 ms 
+
+### 5. Internet speed (Cloudflare), 3 runs each
+
+jjserver:
+  down    92.8 Mbit/s   up    48.0 Mbit/s
+  down    92.4 Mbit/s   up    46.9 Mbit/s
+  down    93.3 Mbit/s   up    47.9 Mbit/s
+pve-prod:
+  down    88.0 Mbit/s   up    47.6 Mbit/s
+  down    89.1 Mbit/s   up    47.6 Mbit/s
+  down    89.4 Mbit/s   up    37.7 Mbit/s
+
+Report: /home/jj/server/docs/network/roof-cable-old.txt

@@ -10,6 +10,30 @@ step with the hosts.
 | `pve/host.fw` | `/etc/pve/nodes/pve/host.fw` on pve |
 | `pve-prod/host-input.nft` | `/etc/nftables.d/host-input.nft` on pve-prod |
 | `pve-prod/host-input.service` | `/etc/systemd/system/host-input.service` on pve-prod |
+| `pve-prod/daemon.json` | `/etc/docker/daemon.json` on pve-prod |
+
+## Docker address pool (audit finding 8, 2026-12-19)
+
+`pve-prod/daemon.json` makes Docker cut new networks as `/24`s from
+`172.16.0.0/12`. Without it, Docker gives each network a whole `/16` from
+`172.17` to `172.31`. That is 15 networks, and the 16th onwards came from
+`192.168.0.0/16`, the range many home and hotel networks use. A laptop or a
+VPN on such a network then cannot reach that container network, and the
+container cannot reach the laptop.
+
+Why these values:
+
+- The pool stays inside `172.16.0.0/12`, so the Traefik allowlists in
+  `stacks/platform/traefik/dynamic/middlewares.yml` still match every network.
+- `bip` keeps `docker0` on `172.17.0.1`. Komodo Periphery listens on
+  `172.17.0.1:8120`, and `host.docker.internal` resolves there. Without
+  `bip`, Docker could give `docker0` the first `/24` of the pool.
+- A pool applies only to networks created after the change. `ingress`
+  (`172.22.0.0/16`) and `tunnel` (`172.31.0.0/24`) keep their subnets, and
+  the addresses that stacks name inside them stay valid.
+
+Applying it restarts every container (`live-restore` is off). To move an old
+network into the pool, take its stack down and up again.
 
 ## Firewalls (audit findings 2 and 9, 2026-12-19)
 

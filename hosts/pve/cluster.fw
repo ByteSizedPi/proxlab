@@ -13,12 +13,22 @@ policy_out: ACCEPT
 
 # The "management" set is special. pve-firewall lets it reach the web UI
 # (8006), SSH (22), spiceproxy (3128) and VNC (5900-5999) without a rule.
-# When the set is missing, pve-firewall uses the whole local network
-# (10.42.0.0/24) instead, which is why this set must exist.
+# pve-firewall also adds local_network to it, so the alias above matters as
+# much as the set. Check what is loaded with:
+#   ipset list PVEFW-0-management-v4
 #
 # Clients seen in 30 days of logs (2026-11-19 to 2026-12-19):
 #   pveproxy access.log  only 10.42.0.11 (2244 requests)
 #   sshd                 only 10.42.0.145 (50 logins) and the tailnet (3)
+
+[ALIASES]
+
+# ⚠️ pve-firewall adds its built-in alias local_network (the whole LAN,
+# 10.42.0.0/24) to the management set below, whatever the set lists. Found
+# on 2026-12-19: with only the set, LXC 100 still reached 8006, 22 and 3128.
+# Defining an alias with the same name replaces the built-in one. pve is a
+# single node with no cluster network, so its own address is enough.
+local_network 10.42.0.10/32 # pve itself
 
 [IPSET management]
 

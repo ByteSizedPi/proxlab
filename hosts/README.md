@@ -93,7 +93,23 @@ dig +short @10.42.0.12 debian.org   # LXC 100 still answers (guests are not filt
 tailscale ping -c 1 pve-tailscale-lxc   # LXC 101 still answers
 ```
 
+Also check from a LAN host that is NOT in the management set. Each port
+must print `blocked`:
+
+```sh
+pct exec 100 -- sh -c 'for p in 8006 22 3128; do timeout 3 bash -c "</dev/tcp/10.42.0.10/$p" 2>/dev/null && echo "$p OPEN" || echo "$p blocked"; done'
+```
+
 If all pass: `systemctl stop fw-deadman.timer`.
+
+Applied 2026-12-19. The first attempt left 8006, 22 and 3128 open to the
+whole LAN, because pve-firewall adds its `local_network` alias to the
+management set. The `[ALIASES]` entry in `cluster.fw` fixes that.
+`pve-firewall compile` shows nothing while the firewall is disabled, so the
+compile step above only shows that the files parse.
+
+pve-prod: applied 2026-12-19. Its only drops in a 40-second log were the
+AX10's TP-Link discovery broadcasts (UDP 20002) and IGMP queries.
 
 If you are locked out: in the iDRAC console, run `pve-firewall stop`, then set
 `enable: 0` in `/etc/pve/firewall/cluster.fw`.

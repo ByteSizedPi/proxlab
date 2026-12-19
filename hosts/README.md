@@ -11,6 +11,7 @@ step with the hosts.
 | `pve-prod/host-input.nft` | `/etc/nftables.d/host-input.nft` on pve-prod |
 | `pve-prod/host-input.service` | `/etc/systemd/system/host-input.service` on pve-prod |
 | `pve-prod/daemon.json` | `/etc/docker/daemon.json` on pve-prod |
+| `jjserver/adguard/compose.yaml` | `/home/jjserver/adguard/compose.yaml` on jjserver, started with `docker compose up -d` |
 
 ## Docker address pool (audit finding 8, 2026-12-19)
 

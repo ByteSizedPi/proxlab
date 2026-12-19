@@ -1,0 +1,31 @@
+# Secondary AdGuard Home on jjserver (10.0.0.101). A replica of pve's AdGuard
+# (LXC 100, 10.42.0.12). Installed as /home/jjserver/adguard/compose.yaml and
+# started by hand with `docker compose up -d`. Komodo does not manage jjserver.
+#
+# Why it exists: pve and pve-prod are off every night, and pve's AdGuard goes
+# with them. Clients then fall back to their second DNS server. A replica that
+# gives the same answers is a better fallback than the AX10, which has no
+# filtering and no *.admin or *.home names.
+#
+# ⚠️ Never change settings in this instance's UI. adguardhome-sync
+# (stacks/platform/adguard-sync on pve-prod) copies pve's settings over this
+# one on a timer, and overwrites any local change. Edit pve's AdGuard only.
+#
+# Keep the image version the same as pve's AdGuard (`AdGuardHome --version` in
+# LXC 100). adguardhome-sync expects matching API versions.
+services:
+  adguardhome:
+    image: adguard/adguardhome:v0.107.78
+    container_name: adguardhome
+    restart: unless-stopped
+    ports:
+      # DNS for every interface: the house network, the AX10 LAN (through its
+      # NAT, so clients show as 10.0.0.240), and the tailnet.
+      - "53:53/tcp"
+      - "53:53/udp"
+      # Web UI and API, used by adguardhome-sync from pve-prod over the LAN.
+      # Bound to the LAN address only. The account is the "sync" user.
+      - "10.0.0.101:3000:3000/tcp"
+    volumes:
+      - /home/jjserver/adguard/conf:/opt/adguardhome/conf
+      - /home/jjserver/adguard/work:/opt/adguardhome/work

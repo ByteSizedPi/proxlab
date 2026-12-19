@@ -1,0 +1,37 @@
+# adguardhome-sync: copies pve's AdGuard settings to the replica on jjserver.
+#
+#   origin   pve's AdGuard, LXC 100, http://10.42.0.12  (edit settings HERE)
+#   replica  jjserver's AdGuard, http://10.0.0.101:3000 (hosts/jjserver/adguard)
+#
+# One direction only. Each run overwrites the replica's settings with the
+# origin's, so a change made in the replica's UI is lost at the next run.
+#
+# Why a separate tool: AdGuard Home has no built-in replication. This is the
+# usual way to keep two instances in step (researched 2026-12-19). The other
+# option was moving both servers to Technitium DNS, which has clustering built
+# in. Rejected because it means migrating every rewrite, list and the Homarr
+# widget for little gain.
+#
+# Both instances log in as the user "sync". The password is the Komodo secret
+# ADGUARD_SYNC_PASSWORD. Its bcrypt hash sits in both AdGuardHome.yaml files.
+#
+# It runs on pve-prod, so it stops at night with pve and pve-prod. That is
+# fine: the origin is off then too, and the replica keeps the last copy.
+services:
+  adguard-sync:
+    image: ghcr.io/bakito/adguardhome-sync:v0.10.3
+    container_name: adguard-sync
+    restart: unless-stopped
+    command: run
+    env_file:
+      - adguard-sync.env
+    environment:
+      ORIGIN_PASSWORD: ${ADGUARD_SYNC_PASSWORD:?set the Komodo secret ADGUARD_SYNC_PASSWORD}
+      REPLICA1_PASSWORD: ${ADGUARD_SYNC_PASSWORD:?set the Komodo secret ADGUARD_SYNC_PASSWORD}
+    # Needs only outbound HTTP to 10.42.0.12 and 10.0.0.101. No published port,
+    # no Traefik route: API_PORT=0 turns its web UI and API off.
+    networks:
+      - default
+    security_opt:
+      - no-new-privileges:true
+    read_only: true

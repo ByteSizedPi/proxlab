@@ -207,6 +207,19 @@ second resolver — not worth it for an information leak of this size.
 
 ### ⚠️ The AX10 hands out two DNS servers, and the home zone needs one
 
+**Update 2026-12-19: the second server is now an AdGuard replica.** jjserver
+runs AdGuard (`hosts/jjserver/adguard`) at `10.0.0.101`, and
+`stacks/platform/adguard-sync` copies pve's AdGuard settings to it every 10
+minutes. With the replica as DHCP DNS server 2, a client that falls back gets
+the same rewrites and the same filtering, also at night when pve is off. The
+replica is the target. The text below describes the AX10 as server 2, which
+was the state until that change.
+
+AdGuard Home has no built-in replication (checked 2026-12-19). Technitium DNS
+has clustering built in, but moving to it means migrating both servers.
+adguardhome-sync is the usual tool for AdGuard. It copies one way only: change
+settings on pve's AdGuard, never on the replica.
+
 Found 2026-08-31 while testing `seerr.home.jjventer.co.za`.
 
 DHCP on the AX10 advertises **both** resolvers:

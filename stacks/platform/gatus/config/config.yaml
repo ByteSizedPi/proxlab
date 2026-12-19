@@ -125,3 +125,19 @@ endpoints:
       - "[BODY] == 10.42.0.11"
     alerts:
       - type: ntfy
+  # The replica on jjserver (hosts/jjserver/adguard), kept in step by
+  # stacks/platform/adguard-sync. It asks for an *.admin name on purpose: that
+  # name exists only as an AdGuard rewrite, never in public DNS, so a correct
+  # answer shows that the sync has run, not only that the replica is up.
+  - name: AdGuard DNS (jjserver replica)
+    group: Public
+    url: "10.0.0.101"
+    interval: 5m
+    dns:
+      query-name: "komodo.admin.jjventer.co.za"
+      query-type: "A"
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+      - "[BODY] == 100.91.183.47"
+    alerts:
+      - type: ntfy

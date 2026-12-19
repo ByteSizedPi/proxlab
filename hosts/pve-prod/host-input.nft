@@ -1,0 +1,76 @@
+#!/usr/sbin/nft -f
+# Input firewall for pve-prod (10.42.0.11).
+# Installed as /etc/nftables.d/host-input.nft, loaded by host-input.service.
+# Written 2026-12-19 for audit finding 9. Apply steps: hosts/README.md.
+#
+# ⚠️ NEVER add "flush ruleset" here, and never enable the stock
+# nftables.service: Debian's /etc/nftables.conf starts with "flush ruleset".
+# Docker and Tailscale keep their own rules in the same kernel, and a flush
+# deletes them. Every published port and the tailnet would stop.
+# This file touches only its own table.
+#
+# What this filters, and what it does not:
+#
+#   Filters: services on the HOST. sshd 22, smbd 445, LLMNR 5355, and
+#   anything installed later that listens on 0.0.0.0.
+#
+#   Does not filter: Docker published ports (Traefik 80/443, Jellyfin 8096,
+#   Plex 32400, Komodo 9120). Docker rewrites their destination in
+#   PREROUTING, so the packets take the FORWARD path to the container and
+#   never reach this INPUT chain. Which ports are open on the LAN is decided
+#   by the "ports:" lines in the stacks, as before.
+
+# Make the file safe to load again: create the table if it is missing, then
+# delete it, then define it from scratch.
+table inet host_input
+delete table inet host_input
+
+table inet host_input {
+  # Who may open SSH to the host over the LAN.
+  #   10.42.0.145  jj-laptop (needs a DHCP reservation on the AX10)
+  #   10.42.0.13   LXC 101. Tailnet clients that use the subnet route arrive
+  #                with this address. The Tailscale policy decides who they are.
+  # The tailnet path (ssh pve-prod-ts) does not need this list.
+  set ssh_lan {
+    type ipv4_addr
+    elements = { 10.42.0.145, 10.42.0.13 }
+  }
+
+  chain input {
+    # After the iptables-nft chains of Docker and Tailscale (priority 0).
+    # A packet must pass every base chain on this hook, so this chain can only
+    # take away access. It cannot open anything that those chains drop.
+    type filter hook input priority filter + 10; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+
+    iifname "lo" accept
+
+    # The tailnet. The Tailscale policy (tailscale/policy.hujson) already
+    # decides who arrives on this interface. Samba is reached here only.
+    iifname "tailscale0" accept
+
+    # Containers to the host: Komodo Periphery on 172.17.0.1:8120,
+    # host.docker.internal:9120, and hairpin traffic to 10.42.0.11:80/443
+    # from containers on the same bridge as Traefik, which docker-proxy
+    # answers on the host.
+    iifname "docker0" accept
+    iifname "br-*" accept
+
+    # Path MTU discovery, ping and IPv6 neighbour discovery.
+    meta l4proto icmp accept
+    meta l4proto ipv6-icmp accept
+
+    # Tailscale direct connections from LAN peers (tailscale ping shows
+    # "via 10.42.0.11:41641"). Without it, peers fall back to a DERP relay.
+    udp dport 41641 accept
+
+    tcp dport 22 ip saddr @ssh_lan accept
+
+    # Everything else on eth0 is dropped: smbd 445 and LLMNR 5355 from the LAN,
+    # SSH from any other LAN device. Count it so a missing rule is easy to see:
+    #   sudo nft list chain inet host_input input
+    counter comment "dropped by policy"
+  }
+}

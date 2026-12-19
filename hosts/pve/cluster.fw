@@ -1,0 +1,26 @@
+# Datacenter firewall for pve. Installed as /etc/pve/firewall/cluster.fw.
+# Written 2026-12-19 for audit finding 2. Apply steps: hosts/README.md.
+#
+# This turns the Proxmox firewall on for the HOST only. No guest has
+# firewall=1 on its NIC (LXC 100, LXC 101, VM 110), so pve-firewall does not
+# filter their traffic on vmbr0. pve-prod filters itself (hosts/pve-prod).
+
+[OPTIONS]
+
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+# The "management" set is special. pve-firewall lets it reach the web UI
+# (8006), SSH (22), spiceproxy (3128) and VNC (5900-5999) without a rule.
+# When the set is missing, pve-firewall uses the whole local network
+# (10.42.0.0/24) instead, which is why this set must exist.
+#
+# Clients seen in 30 days of logs (2026-11-19 to 2026-12-19):
+#   pveproxy access.log  only 10.42.0.11 (2244 requests)
+#   sshd                 only 10.42.0.145 (50 logins) and the tailnet (3)
+
+[IPSET management]
+
+10.42.0.11 # pve-prod: Traefik proxies proxmox.admin to https://10.42.0.10:8006
+10.42.0.145 # jj-laptop on the LAN (needs a DHCP reservation on the AX10)

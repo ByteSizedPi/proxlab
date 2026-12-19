@@ -1,0 +1,17 @@
+# Installed as /etc/systemd/system/host-input.service on pve-prod.
+# Loads the host input firewall. "systemctl stop host-input" removes it again,
+# which is the rollback.
+[Unit]
+Description=Host input firewall (nftables table inet host_input)
+Documentation=https://github.com/ByteSizedPi/proxlab/tree/main/hosts
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/host-input.nft
+ExecStop=/usr/sbin/nft delete table inet host_input
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+# Host firewall rules for pve. Installed as /etc/pve/nodes/pve/host.fw.
+# Written 2026-12-19 for audit finding 2. Apply steps: hosts/README.md.
+#
+# pve-firewall already allows, without a rule here: established traffic,
+# loopback, IPv6 neighbour discovery, and the "management" set from
+# cluster.fw. Everything else inbound is dropped by policy_in: DROP. That
+# closes rpcbind (111) and spiceproxy (3128) to the LAN.
+
+[OPTIONS]
+
+enable: 1
+
+[RULES]
+
+# The tailnet. The Tailscale policy decides who arrives here: my own devices
+# only, since pve carries tag:infra. This is the recovery path (ssh pve-ts)
+# if the management set is ever wrong.
+IN ACCEPT -i tailscale0 -log nolog
+
+# Tailscale direct connections from LAN peers. Without it, peers use a DERP
+# relay instead.
+IN ACCEPT -p udp -dport 41641 -log nolog
+
+IN Ping(ACCEPT) -log nolog

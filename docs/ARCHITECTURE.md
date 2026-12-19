@@ -28,7 +28,7 @@ Reachability there comes only from the Tailscale subnet router.
 ```
 10.42.0.1          AX10 - gateway, DHCP server
 10.42.0.2  - .9    network gear (spare)
-10.42.0.10 - .39   infrastructure, static on the host
+10.42.0.10 - .39   infrastructure, static on the host (.14 = iDRAC)
 10.42.0.40 - .99   future static services
 10.42.0.100 - .199 DHCP dynamic pool
 10.42.0.200 - .254 DHCP reservations
@@ -85,6 +85,10 @@ the file: it writes its config back on shutdown.
 `PermitRootLogin prohibit-password` and `PasswordAuthentication no` (2026-12-19).
 The web UI on 8006 still accepts the root password, through PAM. `pve-prod`
 refused SSH passwords already.
+
+`rpcbind` is masked on `pve` (2026-12-19). It serves only NFS, and no storage
+in `/etc/pve/storage.cfg` uses NFS. Undo with
+`systemctl unmask rpcbind.service rpcbind.socket` before you add NFS storage.
 
 ## Getting in when the LAN is broken
 

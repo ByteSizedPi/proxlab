@@ -15,7 +15,7 @@ step with the hosts.
 
 Before you start:
 
-1. Open the iDRAC console of pve in a browser (`https://10.42.0.161`) and log
+1. Open the iDRAC console of pve in a browser (`https://10.42.0.14`) and log
    in. It reaches pve when the network does not.
 2. Make sure `ssh pve-ts` and `ssh pve-prod-ts` work. Both firewalls accept the
    tailnet, so the tailnet stays a way in.

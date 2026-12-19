@@ -852,6 +852,24 @@ Nokia, is not.
 Lesson for the next time throughput looks wrong: measure each hop, and do not
 trust a CPU figure that is a symptom of pushing traffic rather than a cause.
 
+**RESOLVED 2026-12-08: the roof cable was replaced.** The old run was CAT5e
+with a fault (it never trained gigabit). The new run is 60 m CAT6. The Nokia
+reports 1000 Mb/s full duplex on that port. `scripts/roof-cable-test.sh`
+measured both cables (reports in `docs/network/roof-cable-old.txt` and
+`docs/network/roof-cable-new.txt`):
+
+| Test | Old cable | New cable |
+|---|---|---|
+| jjserver -> pve-prod, 300 MB SSH stream | 91.7 Mbit/s | 719.5 Mbit/s |
+| pve-prod -> jjserver, 300 MB SSH stream | 92.0 Mbit/s | 741.9 Mbit/s |
+| Internet download, pve-prod | 88 to 89 Mbit/s | 90 to 92 Mbit/s |
+| Internet download, jjserver (no roof cable) | 92 to 93 Mbit/s | 92 to 93 Mbit/s |
+
+The internet line itself gives about 93 Mbit/s down and 48 Mbit/s up, so the
+new cable changes LAN speed between the house and the bedroom, not internet
+speed. One SSH stream from a VM probably limits the 720 to 740 Mbit/s figure.
+iperf3 was not used, because a published Docker port on jjserver bypasses ufw.
+
 ---
 
 ## `pve`: PSU 2 has mains, but reports a power-good failure (2026-09-10)
@@ -1038,8 +1056,10 @@ memtest86+ 7.20 is already installed, and GRUB already has "Memory test
 2. ~~Identify and replace the faulty module.~~ Not needed for now. The module
    is back in after a clean memtest (see Follow-up).
 3. ~~Save, then clear, the SEL.~~ Done 2026-10-05.
-4. ~~Give iDRAC a network address.~~ Done, `10.42.0.161`. Still to do: reserve
-   it on the AX10 and record it in `docs/network/RENUMBER.md`.
+4. ~~Give iDRAC a network address.~~ Done, `10.42.0.161` from DHCP. Since
+   2026-12-19 it is static at `10.42.0.14`, set on the iDRAC itself
+   (`ipmitool lan set 1 ipsrc static`, `ipaddr 10.42.0.14`), in the
+   infrastructure range of the address plan.
 
 ### Follow-up, 2026-10-05 to 2026-10-07
 
@@ -1054,7 +1074,7 @@ memtest86+ 7.20 is already installed, and GRUB already has "Memory test
   each, 128 GB. The memtest result did not support keeping it out. If POST
   starts to alternate between 96 GB and 128 GB again, this module is the first
   suspect, because a module that fails training never reaches memtest.
-- **iDRAC is on the LAN** at `10.42.0.161` (`CN=idrac-HJDGGZ1`). The web UI
+- **iDRAC is on the LAN** at `10.42.0.161` (`CN=idrac-HJDGGZ1`; static `10.42.0.14` since 2026-12-19). The web UI
   returned 404 on `/start.html` on 7 October. SSH and HTTPS ports are open.
 
 ### Trap: `grub-reboot` repeats forever on this host
@@ -1122,3 +1142,39 @@ pasted into Homarr's UI and is stored only there and in Proxmox. To revoke:
 The same pass created two more credentials on pve-prod for Homarr: a Jellyfin
 API key named `Homarr` (Dashboard > API Keys) and an ntfy token labelled
 `homarr` for the read-only user `phone`.
+
+## pve: slot 12 of the RAID6 array set offline (2026-12-19)
+
+The Toshiba AL14SEB120NY in PERC slot 12 (enclosure 32, VD 1 `tank`, serial
+ends `A0XBFL0E`) was failing. In the morning it had 1865 media errors and 19
+predictive failures. By 13:00 UTC it had 3138 and 33. The controller still
+reported it Online and the array Optimal, so it kept retrying slow reads on it.
+
+The effect was on everything that used `tank`. IO pressure on pve-prod
+(`/proc/pressure/io`, `full`) was about 70%. Services stalled for 3 to 23 s at
+random. Gatus reported admin-zone checks failing with DNS timeouts. The network
+was not the cause.
+
+Set offline at 13:07 UTC:
+
+```sh
+megacli -PDOffline -PhysDrv [32:12] -a0
+```
+
+One minute later, IO pressure `full avg10` was 0.13% and Komodo answered in
+45 to 73 ms. The array state is now "Partially Degraded". RAID6 survives one
+more drive failure, and the other five drives (slots 8 to 11 and 13) showed 0
+media errors and 0 predictive failures at that time.
+
+**Open: replace the drive.** No hot spare exists, and a new drive will take a
+month or two to find. Until then, a second drive failure leaves `tank` with no
+redundancy. Check the other drives now and then:
+
+```sh
+megacli -PDList -aALL -NoLog | grep -E "^Slot Number|^Media Error|^Predictive|^Firmware state"
+megacli -LDInfo -L1 -a0 -NoLog | grep "^State"   # Partially Degraded is expected
+```
+
+Replacement: a 1.2 TB SAS drive, 10k rpm or faster, in slot 12. The PERC
+should start the rebuild by itself. If it does not, run
+`megacli -PDRbld -Start -PhysDrv [32:12] -a0`.

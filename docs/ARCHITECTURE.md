@@ -9,15 +9,18 @@ See "Addressing plan" below for the scheme and why each host sits where it does.
 
 | Host | Address | Tailnet | Role |
 |---|---|---|---|
-| `jjserver` | `10.0.0.101` LAN | `100.68.211.32` | Old always-on server. Being retired as a service host → becomes a NAS. |
+| `jjserver` | `10.0.0.101` LAN | `100.68.211.32` | Old always-on server. Since 2026-12-19: restic backup target, old photo library, AdGuard replica. |
 | AX10 | `10.42.0.1` | — | Router. Gateway and DHCP for `10.42.0.0/24`. |
 | `pve` | `10.42.0.10` | `100.65.36.82` | Proxmox host (Dell PowerEdge R720) |
 | `pve-prod` | `10.42.0.11` | `100.91.183.47` | VM running Docker + Komodo. The service host. |
-| `adguard` | `10.42.0.12` | — | DNS + ad blocking, LXC 100 |
+| `adguard` | `10.42.0.12` | `100.66.112.68` | DNS + ad blocking, LXC 100. Origin for the replica on jjserver. |
+| iDRAC | `10.42.0.14` | — | R720 out-of-band management, static |
 | `pve-tailscale-lxc` | `10.42.0.13` | `100.78.160.15` | Subnet router for `10.42.0.0/24`, exit node, LXC 101 |
-| `jj-laptop` | DHCP | `100.107.4.99` | Workstation |
+| `jj-laptop` | `10.42.0.145` (DHCP reservation) | `100.107.4.99` | Workstation |
 
-Domain: `jjventer.co.za`, registered at Truehost, DNS not yet configured.
+Domain: `jjventer.co.za`, registered at Truehost, DNS at Cloudflare.
+
+All hosts use Africa/Johannesburg, so log times line up (LXC 101 ran on UTC until 2026-12-19).
 
 **Two subnets exist and this matters:** the home LAN is `10.0.0.0/24`, the
 Proxmox bridge is `10.42.0.0/24`. LAN clients have no route to the bridge.

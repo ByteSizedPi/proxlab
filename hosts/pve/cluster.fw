@@ -1,9 +1,9 @@
 # Datacenter firewall for pve. Installed as /etc/pve/firewall/cluster.fw.
 # Written 2026-12-19 for audit finding 2. Apply steps: hosts/README.md.
 #
-# This turns the Proxmox firewall on for the HOST only. No guest has
-# firewall=1 on its NIC (LXC 100, LXC 101, VM 110), so pve-firewall does not
-# filter their traffic on vmbr0. pve-prod filters itself (hosts/pve-prod).
+# This turns the Proxmox firewall on for the host. Only LXC 100 has
+# firewall=1 on its NIC (see 100.fw). LXC 101 and VM 110 do not, so
+# pve-firewall does not filter them. pve-prod filters itself (hosts/pve-prod).
 
 [OPTIONS]
 

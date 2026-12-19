@@ -8,6 +8,7 @@ step with the hosts.
 |---|---|
 | `pve/cluster.fw` | `/etc/pve/firewall/cluster.fw` on pve |
 | `pve/host.fw` | `/etc/pve/nodes/pve/host.fw` on pve |
+| `pve/100.fw` | `/etc/pve/firewall/100.fw` on pve (LXC 100, adguard) |
 | `pve-prod/host-input.nft` | `/etc/nftables.d/host-input.nft` on pve-prod |
 | `pve-prod/host-input.service` | `/etc/systemd/system/host-input.service` on pve-prod |
 | `pve-prod/daemon.json` | `/etc/docker/daemon.json` on pve-prod |
@@ -114,7 +115,7 @@ ssh pve true && echo ssh-lan-ok
 ssh pve-ts true && echo ssh-tailnet-ok
 curl -so /dev/null -w '%{http_code}\n' https://proxmox.admin.jjventer.co.za/  # 200
 nc -zw3 10.42.0.10 111 || echo rpcbind-lan-closed
-dig +short @10.42.0.12 debian.org   # LXC 100 still answers (guests are not filtered)
+dig +short @10.42.0.12 debian.org   # LXC 100 still answers (100.fw allows DNS from all)
 tailscale ping -c 1 pve-tailscale-lxc   # LXC 101 still answers
 ```
 
@@ -138,3 +139,37 @@ AX10's TP-Link discovery broadcasts (UDP 20002) and IGMP queries.
 
 If you are locked out: in the iDRAC console, run `pve-firewall stop`, then set
 `enable: 0` in `/etc/pve/firewall/cluster.fw`.
+
+### LXC 100 (adguard)
+
+`100.fw` keeps DNS open to everyone and limits the plain-HTTP web UI and SSH
+to pve-prod and jj-laptop. pve-firewall ignores the file until the
+container's `net0` has `firewall=1`. Setting that flag on the running
+container did not drop DNS: 40 queries in 20 seconds all got an answer.
+
+```sh
+# On jj-laptop
+scp hosts/pve/100.fw pve:/root/
+
+# On pve
+systemd-run --unit=fw100-deadman --on-active=5m sh -c 'sed -i "s/^enable: 1$/enable: 0/" /etc/pve/firewall/100.fw'
+cp /root/100.fw /etc/pve/firewall/100.fw
+pct set 100 --net0 name=eth0,bridge=vmbr0,firewall=1,gw=10.42.0.1,hwaddr=BC:24:11:5E:1D:23,ip=10.42.0.12/24,type=veth
+```
+
+Check:
+
+```sh
+# From LXC 101 (outside the set): no web UI, DNS still works
+pct exec 101 -- curl -so /dev/null -w '%{http_code}\n' --max-time 5 http://10.42.0.12/   # 000
+pct exec 101 -- getent hosts cloudflare.com
+# From jj-laptop and pve-prod: the UI answers 302
+curl -so /dev/null -w '%{http_code}\n' http://10.42.0.12/
+# The next adguard-sync run logs "Sync done"
+ssh pve-prod 'docker logs --since 11m adguard-sync 2>&1 | grep -E "Sync done|ERROR"'
+```
+
+If all pass: `systemctl stop fw100-deadman.timer`. Applied 2026-12-19.
+
+If DNS breaks: run `pct set 100 --net0` again without `firewall=1`. That
+takes the container out of the firewall bridge.

@@ -1,0 +1,36 @@
+# Guest firewall for LXC 100 (adguard). Installed as /etc/pve/firewall/100.fw.
+# Written 2026-12-19 for audit finding 2. Apply steps: hosts/README.md.
+# Needs firewall=1 on the container's net0, or pve-firewall ignores this file.
+#
+# DNS on port 53 stays open to everyone: it is the LAN's resolver. The web UI
+# on port 80 is plain HTTP, so only two sources reach it:
+#   10.42.0.11   pve-prod. Traefik serves the UI over HTTPS as
+#                adguard.admin.jjventer.co.za (stacks/platform/traefik/
+#                dynamic/adguard.yml). adguardhome-sync, Homarr and Gatus
+#                also call the API from there. Docker containers arrive with
+#                the host address, because Docker masquerades them.
+#   10.42.0.145  jj-laptop: the break-glass path http://10.42.0.12/ when
+#                Traefik is down.
+# The tailnet address 100.66.112.68 is not filtered here. Tailscale decrypts
+# that traffic inside the container, after this firewall. The Tailscale
+# policy limits it to my own devices (tag:infra).
+
+[OPTIONS]
+
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[IPSET admin]
+
+10.42.0.11 # pve-prod
+10.42.0.145 # jj-laptop
+
+[RULES]
+
+IN DNS(ACCEPT) -log nolog
+IN HTTP(ACCEPT) -source +admin -log nolog
+IN SSH(ACCEPT) -source +admin -log nolog
+# Tailscale direct connections from LAN peers. Without it, peers use DERP.
+IN ACCEPT -p udp -dport 41641 -log nolog
+IN Ping(ACCEPT) -log nolog

@@ -60,3 +60,6 @@ http:
 ## broken Traefik config never locks you out of DNS administration. That matters
 ## more here than for most services: if DNS itself is misbehaving, the wildcard
 ## rewrite that brings you to Traefik is exactly what you cannot rely on.
+##
+## Since 2026-12-19 the LXC 100 firewall (hosts/pve/100.fw) lets only pve-prod
+## and jj-laptop reach port 80. Use the break-glass path from the laptop.

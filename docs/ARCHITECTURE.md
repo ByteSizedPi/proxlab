@@ -71,6 +71,14 @@ the container. LXC 101 runs Tailscale with DNS off, so nothing answers on that
 address there, and the container could not resolve names or update. Fixed on
 2026-12-19 with `pct set 101 --nameserver "10.42.0.12 9.9.9.9"`.
 
+AdGuard runs with `ratelimit: 0` in `/opt/AdGuardHome/AdGuardHome.yaml` on
+LXC 100 (2026-12-19, was 20). The query log for 2026-12-07 to 2026-12-19
+showed pve-prod, which sends DNS for every container from one address, held
+at 20 to 21 queries/s on 451 separate seconds. A rate limit protects a public
+resolver from amplification abuse. This one answers the LAN and the tailnet
+only, so the limit only refused real queries. Stop AdGuard before you edit
+the file: it writes its config back on shutdown.
+
 ### Host SSH
 
 `pve` accepts SSH keys only: `/etc/ssh/sshd_config.d/10-hardening.conf` sets

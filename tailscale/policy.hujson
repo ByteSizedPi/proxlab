@@ -10,6 +10,12 @@
 // README.md in this directory. Until then, treat the console as the source of
 // truth and this file as the reviewed copy.
 //
+// Applied by hand on 2026-12-19. Until then the console ran Tailscale's stock
+// allow-all policy, and no node had a tag. The same day every server got its
+// tag, one at a time, with checks after each: adguard, jjserver and pve
+// tag:infra, pve-prod tag:services, pve-tailscale-lxc tag:router. Verified:
+// my devices reach everything, no server can reach the laptop, Gatus 24/24.
+//
 // ── The model ────────────────────────────────────────────────────────────
 //
 // Personal devices (jj-laptop, the S25) stay OWNED BY THE USER and untagged.
@@ -141,9 +147,9 @@
   // Found on 2026-08-27 while reviewing the live tailnet: LXC 101 was running
   // with `RunSSH: true` and advertising 3 SSH host keys. It was the ONLY node
   // that did, and nothing in this repo asked for it — the community install
-  // script turned it on. It worked only because the console policy is still
-  // allow-all, and applying this file would have stopped it with no obvious
-  // cause.
+  // script turned it on. It worked only because the console policy was still
+  // allow-all (until 2026-12-19), and applying this file would have stopped it
+  // with no obvious cause.
   //
   // Turned off, so every node matches:
   //

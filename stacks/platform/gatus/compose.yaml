@@ -26,13 +26,22 @@
 # minutes after every boot and every redeploy.
 
 services:
+  # gatus-busybox stays running after the copy (2026-12-19). As a one-shot
+  # container it exited with code 0, and Komodo then reported the stack as
+  # "unhealthy" (exited 1, running 1). Komodo ignores the exit code.
+  # The idle sleep costs about 1 MB of RAM.
   gatus-busybox:
     image: busybox:musl
     container_name: gatus-busybox
-    command: ["cp", "/bin/busybox", "/bin-out/busybox"]
+    command: ["sh", "-c", "cp /bin/busybox /bin-out/busybox && exec sleep 2147483647"]
     volumes:
       - gatus-bin:/bin-out
-    restart: "no"
+    healthcheck:
+      test: ["CMD", "test", "-x", "/bin-out/busybox"]
+      interval: 1m
+      start_period: 30s
+      start_interval: 2s
+    restart: unless-stopped
     network_mode: none
 
   gatus:
@@ -40,7 +49,7 @@ services:
     container_name: gatus
     depends_on:
       gatus-busybox:
-        condition: service_completed_successfully
+        condition: service_healthy
     entrypoint: ["/busybox/busybox", "sh", "-c", "/busybox/busybox sleep 300 && exec /gatus"]
     environment:
       - TZ=${TZ}
